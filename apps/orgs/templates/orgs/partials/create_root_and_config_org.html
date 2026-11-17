@@ -20,7 +20,7 @@
         <button class="base-button bg-blue-500 hover:bg-blue-700 w-75 mx-auto" type="submit">Submit</button>
     </div>
     <div class="h-15"> 
-        {% include "partials/form_errors.html#form-errors" with form=root_form %}
-        {% include "partials/form_errors.html#form-errors" with form=config_form %}
+        {% include "partials/modal_form_errors.html" with form=root_form %}
+        {% include "partials/modal_form_errors.html" with form=config_form %}
     </div>
 </form>

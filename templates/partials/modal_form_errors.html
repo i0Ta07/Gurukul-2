@@ -1,0 +1,40 @@
+{% if form.errors %}
+<div class="fixed bottom-1 right-1 z-50 flex flex-col gap-2 m-4">
+    {% for _, value in form.errors.items %}
+    <div role="alert" class="alert modal_error_message alert-error alert-outline text-wrap max-w-md lg:max-w-lg opacity-100 transition-opacity duration-1000">
+    <span>{{ value }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+
+<script>
+    function initModalAlerts(root = document) { // default parameter is document, if event.target is not given.
+        root.querySelectorAll(".modal_error_message").forEach(function (modal_error_message) {
+            if (modal_error_message.dataset.initialized) return;
+            modal_error_message.dataset.initialized = "true"; // data-initialized="true"
+
+            // Fade in, after 50ms initialization time
+            setTimeout(function () {
+                modal_error_message.classList.remove("opacity-0");
+                modal_error_message.classList.add("opacity-100");
+            }, 50);
+
+            // Fade out after 3 seconds
+            setTimeout(function () {
+                modal_error_message.classList.remove("opacity-100");
+                modal_error_message.classList.add("opacity-0");
+
+                // Remove after fade-out completes
+                setTimeout(function () {
+                    modal_error_message.remove();
+                }, 1000);
+            }, 3000);
+        });
+    }
+
+    document.body.addEventListener("htmx:afterSwap", function (event) {
+        initModalAlerts(event.target);
+    });
+</script>

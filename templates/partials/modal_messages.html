@@ -19,10 +19,10 @@
 
 
 <script>
-    function initModalAlerts(root = document) {
+    function initModalAlerts(root = document) { // default parameter is document, if event.target is not given.
         root.querySelectorAll(".modal_message").forEach(function (modal_message) {
             if (modal_message.dataset.initialized) return;
-            modal_message.dataset.initialized = "true";
+            modal_message.dataset.initialized = "true"; // data-initialized="true"
 
             // Fade in, after 50ms initialization time
             setTimeout(function () {
