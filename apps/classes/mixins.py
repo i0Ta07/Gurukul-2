@@ -75,8 +75,8 @@ class ClassroomOwnerOrgAdminOwnerRequired(BaseClassroomOrgRoleMixin):
     error_message = "Only classroom owners, Organization's Admins/Owners can perform this action."
     def check_role(self, root, classroom, user):
         return (
-            is_org_owner_or_admin(root=root, user_id=user.id)
-            or is_class_owner(classroom=classroom, teacher=user)
+            is_class_owner(classroom=classroom, teacher=user)
+            or is_org_owner_or_admin(root=root, user_id=user.id)
         )
     
 class ClassroomOwnerTeacherOrgAdminOwnerRequired(BaseClassroomOrgRoleMixin):
@@ -84,8 +84,8 @@ class ClassroomOwnerTeacherOrgAdminOwnerRequired(BaseClassroomOrgRoleMixin):
     error_message = "Only classroom owners/teachers, Organization's Admins/Owners can perform this action."
     def check_role(self, root, classroom, user):
         return (
-            is_org_owner_or_admin(root=root, user_id=user.id)
-            or is_class_owner_or_teacher(classroom=classroom,user=user)
+            is_class_owner_or_teacher(classroom=classroom,user=user)
+            or is_org_owner_or_admin(root=root, user_id=user.id) 
         )
 
 class ClassroomMemberOrgAdminOwnerRequired(BaseClassroomOrgRoleMixin):
@@ -93,8 +93,8 @@ class ClassroomMemberOrgAdminOwnerRequired(BaseClassroomOrgRoleMixin):
     error_message = "Only classroom owners/teachers/student, Organization's Admins/Owners can perform this action."
     def check_role(self, root, classroom, user):
         return (
-            is_org_owner_or_admin(root=root, user_id=user.id)
-            or is_member(classroom=classroom,user=user)
+            is_member(classroom=classroom,user=user)
+            or is_org_owner_or_admin(root=root, user_id=user.id)
         )
 
 class ClassroomStudentRequired(BaseClassroomRoleRequiredMixin):

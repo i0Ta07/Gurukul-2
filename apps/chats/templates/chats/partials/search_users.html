@@ -2,15 +2,7 @@
 {% include 'chats/partials/threads.html#search-user-form' %}
 {% for user in users %}
 <div class="flex gap-1 min-h-18 h-fit justify-center items-center" id="{{ user.id }}" :class="{ 'bg-gray-800': active === {{ user.id }} }">
-    <div class="flex justify-between items-center">
-        {% if user.profile_photo %}
-        <img class="size-15 p-1 rounded-full border border-gray-700" src="{{ user.profile_photo.url }}"
-            alt="Profile Picture">
-        {% else %}
-        <img class="size-15 p-1 rounded-full border border-gray-700" src="{% static 'images/default_profile.png' %}"
-            alt="Default profile">
-        {% endif %}
-    </div>
+    {% include "orgs/view_root_config.html#render-profile-icon" with user=user %}
     <div class="flex flex-col gap-1 p-1 flex-1">
         <div class="flex justify-between mr-1">
             <h1 class="font-semibold text-sm xl:text-xl">{{ user.get_full_name }}</h1>
