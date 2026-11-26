@@ -21,7 +21,7 @@ from apps.users.models import User
 from config.utils import create_message_and_redirect, get_website_context
 from django.db.models import Q
 from asgiref.sync import async_to_sync
-from apps.users.utils import send_notifications,create_notifications, update_notification_icon
+from apps.users.utils import create_send_notification_and_update_icon
 from django.utils import timezone
 from datetime import timedelta
 from config.utils import annotate_is_editable
@@ -184,9 +184,7 @@ class CreateAnnouncement(ClassroomOwnerTeacherRequired,TeacherRequiredMixin,Logi
         users_id.remove(request.user.id) # remove current user
         url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
         body = f"{request.user.get_full_name()}({self._classroom.name}) said {announcement.body}"
-        async_to_sync(create_notifications)(users_id=users_id,body = body,url_path=url_path)
-        async_to_sync(send_notifications)(users_id=users_id,body=body,url_path=url_path)
-        async_to_sync(update_notification_icon)(users_id=users_id)
+        async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
         announcement.is_editable = True
         response = render(request,template_name="classes/classroom.html#announcement",context = {'announcement':announcement,'classroom_id':classroom.id})
         return response

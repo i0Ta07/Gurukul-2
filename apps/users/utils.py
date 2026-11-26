@@ -108,6 +108,10 @@ async def update_notification_icon(users_id:List):
             await cache.aset(key,obj['count'])
     await asyncio.gather(*sends)
 
+async def create_send_notification_and_update_icon(users_id:List,body:str,url_path:str,code:Literal["info","error","success","warning"] = "info"):
+    await create_notifications(users_id=users_id,body=body,url_path=url_path)
+    await asyncio.gather(send_notifications(users_id=users_id,body=body,url_path=url_path,code=code),update_notification_icon(users_id=users_id),return_exceptions=True)
+
 async def clean_redis_keys(user_id):
     """Delete online user key, notification count key, invitation count key from redis"""
     key1 = get_user_online_key(user_id=user_id)

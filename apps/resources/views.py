@@ -16,7 +16,7 @@ from apps.resources.mixins import ResourceOrgMembershipRequired
 from apps.resources.models import Resource, ResourceClassMembership
 from config.utils import render_message_to_page,htmx_redirect
 from django.db import IntegrityError
-from apps.users.utils import send_notifications,create_notifications, update_notification_icon
+from apps.users.utils import create_send_notification_and_update_icon
 from asgiref.sync import async_to_sync
 
 class SearchResources(OrgMembershipRequiredMixin,TeacherRequiredMixin,LoginRequiredMixin,View):
@@ -201,10 +201,8 @@ class AttachResource(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
         except ValueError:
             pass  # remove current user
         url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
-        body = f"{request.user.get_full_name()} attached {resource.title} to {self._classroom.name}"
-        async_to_sync (create_notifications)(users_id=users_id,body = body,url_path=url_path)
-        async_to_sync(send_notifications)(users_id=users_id,body=body,url_path=url_path)
-        async_to_sync(update_notification_icon)(users_id=users_id)
+        body = f"{request.user.get_full_name()} attached {resource.title} to {classroom.name}"
+        async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
         response = HttpResponse(f"<p class='text-green-700 italic font-bold'>{resource.title} is successfully attached to {classroom.name}</p>")
         return response
 
