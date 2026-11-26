@@ -16,19 +16,6 @@ celery -A config worker -P threads -E -l info
 celery -A config beat -l INFO 
 ```
 
-### Using Honcho (Development only)
-
-```Python
-
-# Start the web server and tailwind watcher
-honcho start -f Procfile
-
-# Start the celery worker node and beat scheduler
-honcho start -f Procfile.celery
-```
-
-> Note: Setup Kubernetes during production instead of Honcho to fully utilize the container/services orchestration.
-
 ### To check for updates for tailwind npm packages and update them use
 
 ```Python
@@ -49,7 +36,6 @@ python manage.py tailwind update
 * Render a new form using hx-get on button click and submit it using hx-post.
 * Created a cron-job that deletes the expired invitations using django-celery-beat.
 * Changed sync PasswordReset email to async.
-* Added Honcho to manage subprocess more efficiently during devlopment by creating two Procfiles. The first handles the core web and Tailwind processes, while the second handles the Celery processes. Added as `uv add --dev honcho`, will use Kubernetes during production. Use `honcho start -f Procfile`.
 * Configure permissions and class variables using Mixins.
 * Windows File system UI/UX.
 

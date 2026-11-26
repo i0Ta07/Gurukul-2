@@ -26,9 +26,3 @@ dependencies = [
     "redis>=8.0.0",
     "social-auth-app-django>=5.9.0",
 ]
-
-[dependency-groups]
-dev = [
-    "channels[types]>=4.3.2",
-    "honcho>=2.0.0",
-]
