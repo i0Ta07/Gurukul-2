@@ -80,17 +80,17 @@ class RenameClassroom(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerOrgA
     form_class = ClassroomNameForm
     def get(self,request,*args,**kwargs):
         classroom =  self.get_classroom()
-        form = self.form_class(initial={'name':classroom.name})
+        form = self.form_class(instance=classroom)
         return render(request,self.template_name,{'form':form,**kwargs})
 
     def post(self,request,*args,**kwargs):
-        form = self.form_class(request.POST)
+        classroom = self.get_classroom()
+        form = self.form_class(request.POST,instance=classroom)
         if not form.is_valid():
             return render_template_inside_modal(request,self.template_name,{'form':form,**kwargs})
 
         _,parent = self.get_root_current_org()
-        classroom = self.get_classroom()
-        classroom.name = form.cleaned_data['name']
+        classroom = form.save(commit=False)                
         parent_org_path = kwargs['parent_org_path']
         try:
             validate_unique_classroom_siblings(parent = parent,instance=classroom)

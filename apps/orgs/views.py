@@ -515,7 +515,7 @@ class RenameOrg(LoginRequiredMixin,TeacherRequiredMixin,OrgOwnerAdminRequired,Vi
     template_name = "orgs/partials/rename_org.html"
     def get(self,request, *args, **kwargs):
         root_org,org = self.get_root_current_org()
-        form  = self.form_class(initial={'name':org.name})
+        form  = self.form_class(instance=org)
         if root_org == org:
             context = {**kwargs,"form":form, "root_org_view":True,}
         else:
@@ -524,7 +524,7 @@ class RenameOrg(LoginRequiredMixin,TeacherRequiredMixin,OrgOwnerAdminRequired,Vi
 
     def post(self, request, *args, **kwargs):
         root_org,org = self.get_root_current_org()
-        form = self.form_class(request.POST)
+        form = self.form_class(request.POST,instance=org)
         is_root = (root_org == org)
         if not form.is_valid():
             return render_template_inside_modal(request=request,template_name=self.template_name,context={
@@ -538,9 +538,7 @@ class RenameOrg(LoginRequiredMixin,TeacherRequiredMixin,OrgOwnerAdminRequired,Vi
         role = self.get_role()
         if is_root and role != OrgUserType.OWNER:
             return create_message_and_redirect(request,message="Only Owners can rename root organizations",url="users-dashboard",code="error",) 
-
-        org.name = form.cleaned_data['name']
-
+        org = form.save(commit=False)
         try:
             if is_root:
                 validate_rename_org(instance=org)

@@ -167,9 +167,9 @@ class EditMessage(LoginRequiredMixin,View):
             return HttpResponse(
                 "<p class='text-center'>You are not the author of this message, hence you cannot edit it. Do not mess with US.</p>",status=200,)
 
-        form = self.thread_form_class(initial={'body':message.body})
+        form = self.thread_form_class(instance=message)
         if not thread_message_id:
-            form = self.room_form_class(initial={'body':message.body})
+            form = self.room_form_class(instance=message)
 
         return render(request,self.template_name,{'form':form,**kwargs})
     
@@ -190,14 +190,13 @@ class EditMessage(LoginRequiredMixin,View):
                 "<p class='text-center'>You are not the author of this message, hence you cannot edit it. Do not mess with US.</p>",
                 status=200,)
 
-        form = self.thread_form_class(request.POST)
+        form = self.thread_form_class(request.POST,instance=message)
         if not thread_message_id:
-            form = self.room_form_class(request.POST)
+            form = self.room_form_class(request.POST,instance=message)
         if not form.is_valid():
             return render(request,self.template_name,{'form':form,**kwargs})
-        
-        new_body = form.cleaned_data['body']
-        message.body = new_body
+                
+        message = form.save(commit=False)
         message.is_edited = True
         message.save(update_fields=['body','is_edited']) 
 
