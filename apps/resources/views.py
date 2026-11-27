@@ -8,7 +8,6 @@ from django.views import View
 from apps.classes.mixins import ClassroomOrgMembershipRequired
 from apps.classes.models import ClassMembership, Classroom
 from apps.classes.utils import generate_classroom_hierarchy
-from apps.orgs.models import Organization
 from apps.orgs.utils import OrgUserType
 from apps.resources.forms import ResourceForm, SearchResourceForm,OrgFilterForm
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
@@ -157,13 +156,9 @@ class ListClassroomsToAttachResource(LoginRequiredMixin,TeacherRequiredMixin,Org
         root,_ = self.get_root_current_org()
         resource,role = self.get_resource(),self.get_role()
 
-        if role in [OrgUserType.ADMIN,OrgUserType.OWNER]:
-            leafs = Organization.objects.get_descendants(root).filter(numchild=0)
-            classrooms = Classroom.objects.filter(parent__in=leafs).distinct().select_related('parent')
-
-        else:
-            classrooms = Classroom.objects.filter(Q(membership__user_id = request.user.id,membership__status = 'A') | Q(owner_id = request.user.id)).distinct().select_related('parent')
-
+        classrooms = Classroom.objects.filter(parent__path__startswith=root.path).select_related('parent')
+        if role not in [OrgUserType.ADMIN, OrgUserType.OWNER]:
+            classrooms = classrooms.filter(Q(membership__user_id=request.user.id, membership__status='A') | Q(owner_id=request.user.id)).distinct()
         attached = ResourceClassMembership.objects.filter(
             resource_id=resource.id,
             classroom_id=OuterRef('pk'),
@@ -182,12 +177,12 @@ class ListClassroomsToAttachResource(LoginRequiredMixin,TeacherRequiredMixin,Org
 class AttachResource(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,ResourceOrgMembershipRequired,ClassroomOrgMembershipRequired,View):
     def post(self,request,*args,**kwargs):
         classroom,resource,role = self.get_classroom(),self.get_resource(),self.get_role()
-        root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id,user_id=request.user.id).exists():
+        
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id, user_id=request.user.id, status=ClassMembership.Status.ACCEPTED).exists():
             return HttpResponse("<p class='text-center'>You do not have permissions to attach resources to this classroom.</p>")
 
         try:
-            _ = ResourceClassMembership.objects.create(
+            ResourceClassMembership.objects.create(
                 classroom_id=classroom.id,
                 resource_id=resource.id,
                 created_by_id=request.user.id
@@ -210,14 +205,14 @@ class DetachResource(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
         classroom,resource,role = self.get_classroom(),self.get_resource(),self.get_role()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id,user_id=request.user.id).exists():
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id, user_id=request.user.id, status=ClassMembership.Status.ACCEPTED).exists():
             return HttpResponse("<p class='text-center'>You do not have permissions to detach resources to this classroom.</p>")
         context = {'resource_id':resource.id,'classroom_id':classroom.id,'org_id':root.id,'resource_title':resource.title,'classroom_name':classroom.name}
         return render(request,"resources/partials/detach_resource.html",context)
 
     def post(self,request,*args,**kwargs):
         classroom,resource,role = self.get_classroom(),self.get_resource(),self.get_role()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id,user_id=request.user.id).exists():
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and classroom.owner_id != request.user.id and not ClassMembership.objects.filter(classroom_id=classroom.id, user_id=request.user.id, status=ClassMembership.Status.ACCEPTED).exists():
             return HttpResponse("<p class='text-center'>You do not have permissions to detach resources to this classroom.</p>")
 
         res_mem = get_object_or_404(ResourceClassMembership,resource_id=resource.id,classroom_id=classroom.id)
