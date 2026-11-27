@@ -151,3 +151,31 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdmi
         response['HX-Trigger'] = 'section-added'
         return response
 
+class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    form_class =  SectionForm
+    template_name = "quizzes/partials/rename_section.html"
+    def get(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        section = self.get_section()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
+        form = self.form_class(instance=section)
+        return render(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
+        
+    def post(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        section = self.get_section()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
+        form = self.form_class(request.POST,instance=section)
+        if not form.is_valid():
+            return render_template_inside_modal(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
+        form.save()
+        messages.success(request,"Section renamed successfully")
+        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id})
+        response['HX-Trigger'] = 'section-renamed'
+        return response
+
+

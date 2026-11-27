@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.quizzes.views import CreateQuizView,SearchQuizzesView,ViewQuiz,EditQuiz,AddSection
+from apps.quizzes.views import CreateQuizView,SearchQuizzesView,ViewQuiz,EditQuiz,AddSection,RenameSection
 
 urlpatterns = [
     path('search/<int:org_id>',SearchQuizzesView.as_view(),name='search-quizzes'),
@@ -8,6 +8,6 @@ urlpatterns = [
     path('view/<int:org_id>/<int:quiz_id>',ViewQuiz.as_view(),name='view-quiz'),
     path('edit/<int:org_id>/<int:quiz_id>',EditQuiz.as_view(),name='edit-quiz'),
     path('add/section/<int:org_id>/<int:quiz_id>',AddSection.as_view(),name='add-section'),
-    
+    path('rename/section/<int:org_id>/<int:quiz_id>/<int:section_id>',RenameSection.as_view(),name='rename-section'),
 
     ]
