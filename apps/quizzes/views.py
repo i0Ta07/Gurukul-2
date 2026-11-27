@@ -5,7 +5,7 @@ from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import QuizForm, SearchQuizForm
-from apps.quizzes.mixins import QuizOrgMembershipRequired
+from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin
 from apps.quizzes.models import Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect
@@ -97,3 +97,25 @@ class ViewQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixi
         if request.htmx:
             return render(request,self.template_partial_name,context)
         return render(request,self.template_name,context)
+
+class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,View):
+    form_class = QuizForm
+    template_name = 'quizzes/partials/edit_quiz.html'
+
+    def get(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(instance=quiz)
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST,instance=quiz)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
+        form.save()
+        messages.success(request,message="Quiz Updated successfully",)
+        return render(request,self.template_name,{'form':self.form_class(instance=quiz),'org_id':root.id,'quiz_id':quiz.id})
+        

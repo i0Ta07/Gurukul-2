@@ -1,0 +1,28 @@
+<form hx-post="{% url 'edit-quiz' org_id=org_id quiz_id=quiz_id %}"
+    class="flex flex-col gap-3 items-center justify-center">
+    <div class="flex gap-3 w-full">
+        <div class="flex flex-col gap-0.5 w-full">
+            {{ form.title }}
+            <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.title.label }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5 w-full">
+            {{ form.time_limit }}
+            <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.time_limit.label }}</span>
+        </div>
+    </div>
+    <div class="flex gap-3 w-full">
+        <div class="flex flex-col gap-0.5 w-full">
+            {{ form.marks_per_question }}
+            <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.marks_per_question.label }}</span>
+        </div>
+        <div class="flex flex-col gap-0.5 w-full">
+            {{ form.negative_marks_per_question }}
+            <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.negative_marks_per_question.label }}</span>
+        </div>
+    </div>
+    <div class="flex justify-center gap-1.5 items-center w-full">
+        {{ form.switch_sections }}<span class="text-sm font-semibold">{{ form.switch_sections.label }}</span>
+    </div>
+    <button class="base-button bg-blue-500 hover:bg-blue-700" type="submit">Update</button>
+</form>
+{% include 'partials/messages.html' %}

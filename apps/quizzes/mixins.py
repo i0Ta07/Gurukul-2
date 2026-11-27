@@ -1,7 +1,9 @@
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from apps.orgs.utils import OrgUserType
 from apps.quizzes.models import Quiz
 from config.utils import create_message_and_redirect
-from apps.orgs.mixins import  RootOrganizationMixin
+from apps.orgs.mixins import  OrgMembershipRequiredMixin, RootOrganizationMixin
 
 class QuizRequiredMixin:
     def get_quiz(self):
@@ -18,6 +20,10 @@ class QuizOrgMembershipRequired(QuizRequiredMixin,RootOrganizationMixin):
             return create_message_and_redirect(request,message="The given quiz does not belong to this organization", url="users-dashboard",code="error")
         return super().dispatch(request, *args, **kwargs)
 
-
-
-
+class QuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,QuizOrgMembershipRequired):
+    def dispatch(self, request, *args, **kwargs):
+        role = self.get_role()
+        quiz = self.get_quiz()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
+        return super().dispatch(request, *args, **kwargs)
