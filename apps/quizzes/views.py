@@ -3,8 +3,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
+from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import QuizForm, SearchQuizForm
-from apps.quizzes.models import Quiz
+from apps.quizzes.mixins import QuizOrgMembershipRequired
+from apps.quizzes.models import Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect
 # Create your views here.
@@ -77,3 +79,21 @@ class CreateQuizView(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
         quiz.root_id = root.id
         quiz.save()
         return create_message_and_redirect(request,"Quiz created successfully",url='view-quiz',url_kwargs={'org_id':root.id,'quiz_id':quiz.id},code="success")
+
+
+class ViewQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
+    template_name = 'quizzes/view_quiz.html'
+    template_partial_name = 'quizzes/view_quiz.html#view-quiz'
+
+    def get(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        role = self.get_role()
+        can_edit_quiz = False
+        if role in [OrgUserType.ADMIN,OrgUserType.OWNER] or quiz.created_by_id == request.user.id:
+            can_edit_quiz = True
+        root,_ = self.get_root_current_org()
+        sections = Section.objects.filter(quiz_id=quiz.id).select_related('created_by').only('created_by__first_name','created_by__last_name','title','index').order_by('index')
+        context = {'sections':sections,'quiz':quiz,'quiz_id':quiz.id,'org_id':root.id,'root_name':root.name,'can_edit_quiz':can_edit_quiz,'role':role}
+        if request.htmx:
+            return render(request,self.template_partial_name,context)
+        return render(request,self.template_name,context)

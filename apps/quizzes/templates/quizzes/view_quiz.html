@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}{{ root_name }} | {{ quiz.title }}{% endblock %}
+
+{% block content %}
+
+<div class="page-container " id="page-container" hx-history-elt>
+    {% partialdef view-quiz inline %}
+    <title>{{ root_name }} | {{ quiz.title }}</title>
+    <div class="flex flex-col gap-3 flex-1 relative" x-data>
+        <h1 class="text-center">{{ root_name }} | {{ quiz.title }}</h1>
+        <p class="badge badge-outline badge-error badge-sm xl:badge-lg absolute left-0 top-0">{{ role }}</p>
+        <div class="bordered-card flex flex-col gap-3 ">
+            {% if can_edit_quiz %}
+            <details class="collapse collapse-plus bg-base-100 border border-base-300" name="accordion" open>
+                <summary class="collapse-title font-semibold">Edit</summary>
+                <div class="collapse-content text-sm" hx-get="{% url 'edit-quiz' org_id=org_id quiz_id=quiz.id %}" hx-trigger="load" hx-swap="innerHTML" hx-target="this">
+                </div>
+            </details>
+            {% endif %}
+            <details class="collapse collapse-plus bg-base-100 border border-base-300" name="accordion" open>
+                <summary class="collapse-title font-semibold">Details</summary>
+                <div class="collapse-content text-sm">
+                    <div class="flex gap-1.5 justify-evenly  font-semibold w-full text-gray-400">
+                        <div class="flex flex-col items-center gap-1.5 w-full">
+                            <p>Root: {{ root_name }}</p>
+                            <p>Title: {{ quiz.title }}</p>
+                            <p>Created by: {{ quiz.created_by.get_full_name }}</p>
+                        </div>
+                        <div class="flex flex-col items-center gap-1.5 w-full">
+                            <p>Marks per question: {{ quiz.marks_per_question }}</p>
+                            <p>Negative Marks per question: {{ quiz.negative_marks_per_question }}</p>
+                            <p>Switch Section: {{ quiz.switch_sections }}</p>
+                        </div>
+                        <div class="flex flex-col items-center gap-1.5 w-full">
+                            <p>Version: {{ quiz.version }}</p>
+                            <p>Time Limit: {{ quiz.time_limit }}</p>
+                            <p>Total Marks: {{ quiz.total_marks }}</p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            <details class="collapse collapse-plus bg-base-100 border border-base-300" name="accordion">
+                <summary class="collapse-title font-semibold">Sections</summary>
+                <div class="collapse-content text-sm">
+                    <div class="flex flex-col flex-1 gap-3">
+                        {% if can_edit_quiz %}
+                        <div class="flex justify-end">
+                            <a hx-get="{% url 'add-section' quiz_id=quiz_id org_id=org_id%}" class="base-button bg-green-600 hover:bg-green-800 w-fit" @click="quiz_modal.showModal();" hx-swap="innerHTML" hx-target="#modal_container">Create New Section</a>
+                        </div>
+                        {% endif %}
+                        <div class="flex flex-row flex-wrap gap-1.5" id="sections">
+                        {% for section in sections %}
+                        {% partialdef section-row inline %}
+                        <div class="bg-slate-900 flex rounded-2xl p-3 justify-between items-center relative " id="section-{{ section.id }}">
+                            <div class="flex flex-col gap-0.5 items-end"  x-data="{'open_dropdown': false}">
+                                <div class="flex justify-between w-full min-w-10">
+                                    <div class="text-base text-gray-400 font-bold">{{ section.index }}</div>
+                                    {% if can_edit_quiz %}
+                                    <img class="size-4" src="{% static 'classes/icons/svg/3-dots-horizontal.svg' %}" alt="menu" @click="open_dropdown = ! open_dropdown">
+                                    {% endif %}
+                                </div>
+                                {% if can_edit_quiz %}
+                                <div x-show="open_dropdown" x-cloak x-transition @click.outside="open_dropdown = false" class="absolute left-7/8 top-0 z-50 rounded-2xl shadow-lg bg-slate-950 min-w-30">
+                                    <ul class="p-2 text-xs xl:text-sm text-body font-medium">
+                                        <li @click="open_dropdown = false">
+                                            <a hx-get="{% url 'rename-section' org_id=org_id quiz_id=quiz_id section_id=section.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();"
+                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Rename</a>
+                                        </li>
+                                        <li @click="open_dropdown = false">
+                                            <a hx-get="{% url 'delete-section' org_id=org_id quiz_id=quiz_id section_id=section.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();"
+                                                class="inline-flex items-center w-full  p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Delete</a>
+                                        </li>
+                                        <li @click="open_dropdown = false">
+                                            <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container"
+                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Move Left</a>
+                                        </li>
+                                        <li @click="open_dropdown = false">
+                                            <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container"
+                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Move Right</a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                {% endif %}
+                                <div class="flex items-center justify-center gap-2">
+                                    <div class="text-2xl font-semibold">{{ section.title }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% include 'partials/messages.html' %}
+                        {% endpartialdef section-row %}
+                        {% endfor %}
+                        </div>
+                        {% if not sections %}
+                        <div class="flex items-center justify-center flex-1" @section-created.window="$el.remove();">
+                            <p class="italic font-bold text-gray-600">There are no sections.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </details>
+        </div>
+        {% include 'quizzes/search_quizzes.html#quiz-modal' %}
+    </div>
+    {% endpartialdef view-quiz %}
+
+    {% endblock content %}

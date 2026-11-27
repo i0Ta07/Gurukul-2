@@ -1,10 +1,10 @@
 from django.urls import path
 
-from apps.quizzes.views import CreateQuizView,SearchQuizzesView
+from apps.quizzes.views import CreateQuizView,SearchQuizzesView,ViewQuiz
 
 urlpatterns = [
     path('search/<int:org_id>',SearchQuizzesView.as_view(),name='search-quizzes'),
     path('create/<int:org_id>',CreateQuizView.as_view(),name='create-quiz'),
-
+    path('view/<int:org_id>/<int:quiz_id>',ViewQuiz.as_view(),name='view-quiz'),
 
     ]
