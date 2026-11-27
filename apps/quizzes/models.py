@@ -1,5 +1,7 @@
 from django.db import models
+from django.db.models.constraints import Deferrable
 from apps.classes.models import Classroom
+from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.models import Organization
 from apps.users.models import User
 from datetime import timedelta
@@ -27,7 +29,7 @@ class Quiz(models.Model):
         related_query_name="quiz"
     )
     version = models.PositiveIntegerField(default=1) # lock this on ongoing attempt
-    total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True) # change everytime you delete or add a question
+    total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0) # change everytime you delete or add a question
     snapshots = models.JSONField(default=list,blank = True)
 
     def __str__(self):
@@ -55,7 +57,8 @@ class Section(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['quiz', 'index'], 
-                name='unique_index_per_quiz'
+                name='unique_index_per_quiz',
+                deferrable=Deferrable.DEFERRED, # constraint will not be enforced until the end of the transaction
             )
         ]
 
@@ -85,7 +88,7 @@ class Question(models.Model):
         related_query_name="question"
     )
     updated_at = models.DateTimeField(auto_now=True)
-    accuracy = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    accuracy = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     def __str__(self):
         return f"{self.section_id}: {self.id}"
@@ -122,6 +125,28 @@ class QuizClassMembership(models.Model):
 
     def __str__(self):
         return f"{self.quiz_id}:{self.classroom_id}"
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            hierarchies = generate_classroom_hierarchy(classrooms=[self.classroom])
+            hierarchy = hierarchies[self.classroom_id]
+            root = hierarchy.pop(0) # consume root
+            template = root.config.template()
+
+            snapshot = {
+                key: node.name
+                for key, node in zip(template, hierarchy)
+            }
+            snapshots = self.quiz.snapshots
+            if snapshot not in snapshots:
+                snapshots.append(snapshot)
+
+                if len(snapshots) > 5:
+                    del snapshots[:-5]
+
+                self.quiz.save(update_fields=["snapshots"])
+
+        super().save(*args, **kwargs)
 
 class Attempt(models.Model):
     class Status(models.TextChoices):
