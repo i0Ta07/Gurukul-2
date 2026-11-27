@@ -1,7 +1,7 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.models import Quiz
+from apps.quizzes.models import Quiz, Section
 from config.utils import create_message_and_redirect
 from apps.orgs.mixins import  OrgMembershipRequiredMixin, RootOrganizationMixin
 
@@ -21,6 +21,30 @@ class QuizOrgMembershipRequired(QuizRequiredMixin,RootOrganizationMixin):
         return super().dispatch(request, *args, **kwargs)
 
 class QuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,QuizOrgMembershipRequired):
+    def dispatch(self, request, *args, **kwargs):
+        role = self.get_role()
+        quiz = self.get_quiz()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class SectionRequiredMixin:
+    def get_section(self):
+        if not hasattr(self,"_section"):
+            self._section = get_object_or_404(Section,pk=self.kwargs['section_id'])
+        return self._section
+
+class SectionQuizMixin(QuizOrgMembershipRequired,SectionRequiredMixin):
+    """Mixin that maps the section_id to the given quiz_id. Checks if the section belongs to the quiz."""
+    def dispatch(self, request, *args, **kwargs):
+        quiz = self.get_quiz()
+        section = self.get_section()
+        if section.quiz_id != quiz.id:
+            return create_message_and_redirect(request,message="The given section does not belong to this quiz", url="users-dashboard",code="error")
+        return super().dispatch(request, *args, **kwargs)
+
+class SectionQuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,SectionQuizMixin):
     def dispatch(self, request, *args, **kwargs):
         role = self.get_role()
         quiz = self.get_quiz()

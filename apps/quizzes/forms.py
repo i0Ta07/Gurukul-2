@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
-from apps.quizzes.models import Quiz
+from apps.quizzes.models import Quiz, Section
 
 class QuizForm(forms.ModelForm):
     title = forms.CharField(max_length=100,
@@ -64,4 +64,13 @@ class SearchQuizForm(forms.ModelForm):
     )
     class Meta:
         model = Quiz
+        fields = ['title']
+
+class SectionForm(forms.ModelForm):
+    title = forms.CharField(max_length=100,
+        widget=forms.TextInput(attrs={'placeholder':'Title', 
+        'class':'form-input w-full', 'autofocus': True }),
+    )
+    class Meta:
+        model = Section
         fields = ['title']

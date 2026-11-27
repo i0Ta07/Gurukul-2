@@ -1,14 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.forms import QuizForm, SearchQuizForm
-from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin
+from apps.quizzes.forms import QuizForm, SearchQuizForm, SectionForm
+from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
 from apps.quizzes.models import Quiz, Section
 from apps.resources.forms import OrgFilterForm
-from config.utils import create_message_and_redirect
+from config.utils import create_message_and_redirect, render_template_inside_modal
 # Create your views here.
 
 class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
@@ -118,4 +119,35 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         form.save()
         messages.success(request,message="Quiz Updated successfully",)
         return render(request,self.template_name,{'form':self.form_class(instance=quiz),'org_id':root.id,'quiz_id':quiz.id})
-        
+
+class AddSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    form_class = SectionForm
+    template_name = 'quizzes/partials/add_section.html'
+
+    def get(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission to add sections to this quiz</p>",status=200)
+        form = self.form_class()
+        return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
+
+    def post(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission to add sections to this quiz</p>",status=200)
+        form = self.form_class(request.POST)
+        if not form.is_valid():
+            return render_template_inside_modal(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
+        section = form.save(commit=False)
+        number_of_sections = Section.objects.filter(quiz_id = quiz.id).count()
+        section.index = number_of_sections + 1
+        section.quiz_id= quiz.id
+        section.created_by_id= request.user.id
+        section.save()
+        messages.success(request,"Section added successfully")
+        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id})
+        response['HX-Trigger'] = 'section-added'
+        return response
+

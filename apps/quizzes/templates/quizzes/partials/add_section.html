@@ -1,0 +1,6 @@
+<form hx-post="{% url 'add-section' org_id=org_id quiz_id=quiz_id %}" hx-target="#sections" 
+    hx-swap="beforeend" class="flex flex-col items-center gap-1.5" @section-added="quiz_modal.close();">
+    <h1>Add New Section</h1>
+    {{form.title}}
+    <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2" type="submit">Submit</button>
+</form>
