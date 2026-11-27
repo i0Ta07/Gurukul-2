@@ -127,18 +127,14 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdmi
     template_name = 'quizzes/partials/add_section.html'
 
     def get(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission to add sections to this quiz</p>",status=200)
         form = self.form_class()
         return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
 
     def post(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission to add sections to this quiz</p>",status=200)
         form = self.form_class(request.POST)
         if not form.is_valid():
             return render_template_inside_modal(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
@@ -157,20 +153,16 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
     form_class =  SectionForm
     template_name = "quizzes/partials/rename_section.html"
     def get(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         section = self.get_section()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
         form = self.form_class(instance=section)
         return render(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
         
     def post(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         section = self.get_section()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
         form = self.form_class(request.POST,instance=section)
         if not form.is_valid():
             return render_template_inside_modal(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
@@ -183,22 +175,18 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
 class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
     template_name = "quizzes/partials/delete_section.html"
     def get(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         section = self.get_section()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
         question_exist = Question.objects.filter(section_id=section.id).exists()
         if question_exist:
             return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
         return render(request,self.template_name,{'section':section,'org_id':root.id,'quiz_id':quiz.id,'quiz_title':quiz.title})
 
     def post(self,request,*args,**kwargs):
-        role,quiz = self.get_role(),self.get_quiz()
+        quiz = self.get_quiz()
         current_section = self.get_section()
         root,_ = self.get_root_current_org()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
         question_exist = Question.objects.filter(section_id=current_section.id).exists()
         if question_exist:
             return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
