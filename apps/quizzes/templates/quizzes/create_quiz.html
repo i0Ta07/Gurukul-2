@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ org_name }} | Create Quiz {% endblock %}
+
+{% block content %}
+
+<div class="page-container" id="page-container" hx-history-elt>
+    {% partialdef create-quiz inline %}
+    <title>{{ org_name }} | Create Quiz </title>
+    <div class="flex justify-center items-center flex-1">
+        <div class="bordered-card max-w-3xl">
+        <form class="flex flex-col flex-1 justify-center items-center gap-3 " x-data @quiz-created="quiz_modal.showModal();" hx-post="{% url 'create-quiz' org_id=org_id %}" hx-swap="innerHTML" hx-target="#modal_container">
+            <h1 class="text-2xl xl:text-3xl">{{ org_name }} | Create New Quiz </h1>
+            {{ form.title }}
+            <div class="flex flex-col gap-0.5 w-full">
+            {{ form.time_limit }}
+            <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.time_limit.label }}</span>
+            </div>
+            <div class="flex gap-3 items-center w-full">
+                <div class="flex flex-col gap-0.5 w-full">
+                {{ form.marks_per_question }}
+                <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.marks_per_question.label }}</span>
+                </div>
+                <div class="flex flex-col gap-0.5 w-full">
+                {{ form.negative_marks_per_question }}
+                <span class="text-xs text-gray-500 font-semibold italic ml-1">{{ form.negative_marks_per_question.label }}</span>
+                </div>
+            </div>
+            <div class="flex gap-1.5 items-center justify-start w-full px-3">
+            {{ form.switch_sections }} <span class="text-sm font-semibold">{{ form.switch_sections.label }}</span>
+            </div>
+            <button class="base-button bg-blue-500 hover:bg-blue-700" type="submit">Save and Continue</button>
+        </form>
+        </div>
+    </div>
+    {% endpartialdef create-quiz %}
+</div>
+{% endblock content %}

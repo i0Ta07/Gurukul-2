@@ -1,10 +1,12 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
-from apps.quizzes.forms import SearchQuizForm
+from apps.quizzes.forms import QuizForm, SearchQuizForm
+from apps.quizzes.models import Quiz
 from apps.resources.forms import OrgFilterForm
-
+from config.utils import create_message_and_redirect
 # Create your views here.
 
 class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
@@ -22,3 +24,56 @@ class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRe
             return render(request,self.template_partial_name,context)
         return render(request,self.template_name,context)
 
+    def post(self,request,*args,**kwargs):
+            root,_ = self.get_root_current_org()
+            search_quiz_form = self.search_quiz_form_class(request.POST)
+            org_fitler_form = self.org_fitler_form_class(request.POST,root_org = root.id)
+            if not search_quiz_form.is_valid() or not org_fitler_form.is_valid():
+                return render(request,self.template_partial_name,context = {
+                    'search_quiz_form':search_quiz_form,'org_fitler_form':org_fitler_form,'org_id':root.id,'org_name':root.name
+                    }
+                )
+            
+            org_filter_fields = {
+                field: org_fitler_form.cleaned_data[field]
+                for field in org_fitler_form.changed_data
+            }
+
+            if not org_filter_fields and not search_quiz_form.cleaned_data['title']:
+                messages.error(request,"Need something to continue search. Name, type or fitler")
+                return render(request,"partials/messages.html")
+
+            quizzes = Quiz.objects.filter(root_id = root.id)
+
+            if org_filter_fields:
+                quizzes = quizzes.filter(snapshots__contains=[org_filter_fields])
+
+            if search_quiz_form.cleaned_data['title']:
+                quizzes = quizzes.filter(title__icontains=search_quiz_form.cleaned_data['title'])
+
+            return render(request,'quizzes/search_quizzes.html#render-results',context={'quizzes':quizzes,'org_id':root.id})
+
+class CreateQuizView(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin, View):
+    form_class = QuizForm
+    template_name = "quizzes/create_quiz.html"
+    template_partial_name = 'quizzes/create_quiz.html#create-quiz'
+
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        form = self.form_class()
+        context = {'org_id':root.id,'form':form,"org_name":root.name}
+        if request.htmx:
+            return render(request,self.template_partial_name,context)
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST)
+        if not form.is_valid():
+            return render(request,self.template_partial_name,{'org_id':root.id,'form':form,"org_name":root.name})
+
+        quiz = form.save(commit=False)
+        quiz.created_by_id = request.user.id
+        quiz.root_id = root.id
+        quiz.save()
+        return create_message_and_redirect(request,"Quiz created successfully",url='view-quiz',url_kwargs={'org_id':root.id,'quiz_id':quiz.id},code="success")
