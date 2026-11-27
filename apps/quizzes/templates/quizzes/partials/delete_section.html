@@ -1,0 +1,6 @@
+<form hx-post="{% url 'delete-section' org_id=org_id quiz_id=quiz_id section_id=section.id %}"
+    hx-target="#section-{{ section.id }}" hx-swap="delete" class="flex flex-col justify-center items-center gap-1.5"
+    @section-deleted="quiz_modal.close();">
+    <h1 class="text-lg text-center">Are you sure you want to delete {{ section.title }} section from {{ quiz_title }}?</h1>
+    <button class="base-button bg-red-500 hover:bg-red-700 w-1/2" type="submit">Yes</button>
+</form>

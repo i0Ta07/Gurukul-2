@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views import View
@@ -7,9 +8,10 @@ from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
-from apps.quizzes.models import Quiz, Section
+from apps.quizzes.models import Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect, render_template_inside_modal
+from django.template.loader import render_to_string
 # Create your views here.
 
 class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
@@ -178,4 +180,39 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
         response['HX-Trigger'] = 'section-renamed'
         return response
 
+class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    template_name = "quizzes/partials/delete_section.html"
+    def get(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        section = self.get_section()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
+        question_exist = Question.objects.filter(section_id=section.id).exists()
+        if question_exist:
+            return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
+        return render(request,self.template_name,{'section':section,'org_id':root.id,'quiz_id':quiz.id,'quiz_title':quiz.title})
 
+    def post(self,request,*args,**kwargs):
+        role,quiz = self.get_role(),self.get_quiz()
+        current_section = self.get_section()
+        root,_ = self.get_root_current_org()
+        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
+            return HttpResponse("<p class='text-center'>You do not have permission edit the quiz to this quiz</p>",status=200)
+        question_exist = Question.objects.filter(section_id=current_section.id).exists()
+        if question_exist:
+            return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
+        greater_index_sections = Section.objects.filter(quiz_id=quiz.id,index__gt=current_section.index)
+        html = ""
+        with transaction.atomic():
+            current_section.delete()
+
+            for section in greater_index_sections:
+                section.index -= 1
+                html += render_to_string(template_name='quizzes/partials/section_oob.html',context={'section':section,'org_id':root.id,'quiz_id':quiz.id})
+
+            Section.objects.bulk_update(greater_index_sections, ['index'])
+
+        response = HttpResponse(html)
+        response['HX-Trigger'] = 'section-deleted'
+        return response
