@@ -50,7 +50,6 @@
                             <a hx-get="{% url 'add-section' quiz_id=quiz_id org_id=org_id%}" class="base-button bg-green-600 hover:bg-green-800 w-fit" @click="quiz_modal.showModal();" hx-swap="innerHTML" hx-target="#modal_container">Create New Section</a>
                         </div>
                         {% endif %}
-                        {% partialdef sections-list inline %}
                         <div class="flex flex-row flex-wrap gap-1.5" id="sections">
                         {% for section in sections %}
                         {% partialdef section-row inline %}
@@ -86,10 +85,9 @@
                             </div>
                         </div>
                         {% include 'partials/messages.html' %}
-                        {% endpartialdef %}
+                        {% endpartialdef section-row %}
                         {% endfor %}
                         </div>
-                        {% endpartialdef %}
                         {% if not sections %}
                         <div class="flex items-center justify-center flex-1" @section-created.window="$el.remove();">
                             <p class="italic font-bold text-gray-600">There are no sections.</p>

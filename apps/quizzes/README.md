@@ -12,6 +12,8 @@ Then I moved to swapping the  list after the swapped indexes. But there also we 
 
 then our only option was to swap the whole section list.
 
+Another way came to my mind, we can hx-target = current_section and swap it with other_section and we can make a out of band update to the other_section with the current section.
+
 ## Things to Remember
 
 * .filter() creates a new QuerySet with an empty cache. Fitler does lazy evaluation and creates a blueprint of the query to execute. When you call list(), or uses(looping,slicing) it actually touches the DB.

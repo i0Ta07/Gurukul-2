@@ -225,35 +225,29 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
             return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'section_title':section.title})
         direction  = form.cleaned_data['direction']
 
-        sections = list(
-            Section.objects.filter(quiz_id=quiz.id).order_by('index')
-        )
-
-        target_index = section.index - 1 if direction == 'L' else section.index + 1
-        other_section = next(
-            (s for s in sections if s.index == target_index and s.id != section.id),
-            None,
-        )
-        moved_section = next((s for s in sections if s.id == section.id), None)
-        print(moved_section)
         if direction == 'L':
-            if other_section:
-                with transaction.atomic():
-                    other_section.index += 1
-                    moved_section.index -= 1
-                    Section.objects.bulk_update([other_section,moved_section], ['index'])
-
+            other_section = Section.objects.filter(quiz_id= quiz.id,index = section.index -1 if section.index > 1 else 1).first()
+            if other_section and other_section == section:
+                return  HttpResponse("<p class='text-center font-bold'> You cannot swap the first section. </p>")
+            with transaction.atomic():
+                other_section.index +=1
+                section.index -= 1
+                Section.objects.bulk_update([other_section,section],['index'])
         else:
-            if other_section:
-                with transaction.atomic():
-                    other_section.index -= 1
-                    moved_section.index += 1
-                    Section.objects.bulk_update([other_section,moved_section], ['index'])
-
-        sections.sort(key=lambda s: s.index)
-        print(sections)
-        response = render(request,'quizzes/view_quiz.html#sections-list',context={'sections':sections,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+            other_section = Section.objects.filter(quiz_id= quiz.id,index = section.index +1).first()
+            if not other_section:
+                return  HttpResponse("<p class='text-center font-bold'> Target section does not exist. </p>")
+            with transaction.atomic():
+                other_section.index -=1
+                section.index += 1
+                Section.objects.bulk_update([other_section,section],['index'])
+        html = render_to_string('quizzes/view_quiz.html#section-row',{'section':other_section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+        html += render_to_string('quizzes/partials/render_moved_section.html',{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True,'swap_method_and_target_id':f'outerHTML:#section-{other_section.id}'})
+        response = HttpResponse(html)
+        response['HX-Retarget'] = f'#section-{section.id}'
+        response['HX-Reswap'] = 'outerHTML'
         response['HX-Trigger'] = 'section-moved'
-        return response
+        return response            
+
 
 # Send can_edit in both delete and move.
