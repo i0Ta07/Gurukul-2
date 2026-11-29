@@ -50,6 +50,7 @@
                             <a hx-get="{% url 'add-section' quiz_id=quiz_id org_id=org_id%}" class="base-button bg-green-600 hover:bg-green-800 w-fit" @click="quiz_modal.showModal();" hx-swap="innerHTML" hx-target="#modal_container">Create New Section</a>
                         </div>
                         {% endif %}
+                        {% partialdef sections-list inline %}
                         <div class="flex flex-row flex-wrap gap-1.5" id="sections">
                         {% for section in sections %}
                         {% partialdef section-row inline %}
@@ -73,12 +74,8 @@
                                                 class="inline-flex items-center w-full  p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Delete</a>
                                         </li>
                                         <li @click="open_dropdown = false">
-                                            <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container"
-                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Move Left</a>
-                                        </li>
-                                        <li @click="open_dropdown = false">
-                                            <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container"
-                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Move Right</a>
+                                            <a hx-get="{% url 'move-section' org_id=org_id quiz_id=quiz_id section_id=section.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();"
+                                                class="inline-flex items-center w-full p-2 text-gray-200 hover:bg-gray-700 hover:text-white hover:rounded-lg">Move</a>
                                         </li>
                                     </ul>
                                 </div>
@@ -89,9 +86,10 @@
                             </div>
                         </div>
                         {% include 'partials/messages.html' %}
-                        {% endpartialdef section-row %}
+                        {% endpartialdef %}
                         {% endfor %}
                         </div>
+                        {% endpartialdef %}
                         {% if not sections %}
                         <div class="flex items-center justify-center flex-1" @section-created.window="$el.remove();">
                             <p class="italic font-bold text-gray-600">There are no sections.</p>

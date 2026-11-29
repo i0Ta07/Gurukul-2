@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.forms import QuizForm, SearchQuizForm, SectionForm
+from apps.quizzes.forms import MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
 from apps.quizzes.models import Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
@@ -122,7 +122,7 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         messages.success(request,message="Quiz Updated successfully",)
         return render(request,self.template_name,{'form':self.form_class(instance=quiz),'org_id':root.id,'quiz_id':quiz.id})
 
-class AddSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,View):
     form_class = SectionForm
     template_name = 'quizzes/partials/add_section.html'
 
@@ -145,7 +145,7 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdmi
         section.created_by_id= request.user.id
         section.save()
         messages.success(request,"Section added successfully")
-        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id})
+        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         response['HX-Trigger'] = 'section-added'
         return response
 
@@ -168,7 +168,7 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
             return render_template_inside_modal(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
         form.save()
         messages.success(request,"Section renamed successfully")
-        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id})
+        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         response['HX-Trigger'] = 'section-renamed'
         return response
 
@@ -187,20 +187,73 @@ class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
         quiz = self.get_quiz()
         current_section = self.get_section()
         root,_ = self.get_root_current_org()
-        question_exist = Question.objects.filter(section_id=current_section.id).exists()
-        if question_exist:
-            return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
-        greater_index_sections = Section.objects.filter(quiz_id=quiz.id,index__gt=current_section.index)
-        html = ""
-        with transaction.atomic():
-            current_section.delete()
 
+        greater_index_sections = Section.objects.filter(quiz_id=quiz.id,index__gt=current_section.index).order_by('index')
+        with transaction.atomic():
+            question_exist = Question.objects.filter(section_id=current_section.id).exists()
+            if question_exist:
+                return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
+            current_section.delete()
             for section in greater_index_sections:
                 section.index -= 1
-                html += render_to_string(template_name='quizzes/partials/section_oob.html',context={'section':section,'org_id':root.id,'quiz_id':quiz.id})
 
             Section.objects.bulk_update(greater_index_sections, ['index'])
+
+        html = ""
+        for section in greater_index_sections:
+            html += render_to_string(template_name='quizzes/partials/section_oob.html',context={'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
 
         response = HttpResponse(html)
         response['HX-Trigger'] = 'section-deleted'
         return response
+
+class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    form_class = MoveSectionForm
+    template_name = "quizzes/partials/move_section.html"
+
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        quiz,section = self.get_quiz(),self.get_section()
+        form = self.form_class()
+        return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'section_title':section.title})
+
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        quiz,section = self.get_quiz(),self.get_section()
+        form = self.form_class(request.POST)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'section_title':section.title})
+        direction  = form.cleaned_data['direction']
+
+        sections = list(
+            Section.objects.filter(quiz_id=quiz.id).order_by('index')
+        )
+
+        target_index = section.index - 1 if direction == 'L' else section.index + 1
+        other_section = next(
+            (s for s in sections if s.index == target_index and s.id != section.id),
+            None,
+        )
+        moved_section = next((s for s in sections if s.id == section.id), None)
+        print(moved_section)
+        if direction == 'L':
+            if other_section:
+                with transaction.atomic():
+                    other_section.index += 1
+                    moved_section.index -= 1
+                    Section.objects.bulk_update([other_section,moved_section], ['index'])
+
+        else:
+            if other_section:
+                with transaction.atomic():
+                    other_section.index -= 1
+                    moved_section.index += 1
+                    Section.objects.bulk_update([other_section,moved_section], ['index'])
+
+        sections.sort(key=lambda s: s.index)
+        print(sections)
+        response = render(request,'quizzes/view_quiz.html#sections-list',context={'sections':sections,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+        response['HX-Trigger'] = 'section-moved'
+        return response
+
+# Send can_edit in both delete and move.

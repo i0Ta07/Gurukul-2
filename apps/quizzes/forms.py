@@ -74,3 +74,16 @@ class SectionForm(forms.ModelForm):
     class Meta:
         model = Section
         fields = ['title']
+
+DIRECTION_CHOICES = (
+    ('L','Left'),
+    ('R','Right')
+)
+
+class MoveSectionForm(forms.Form):
+    direction = forms.ChoiceField(
+        choices=DIRECTION_CHOICES,
+        widget=forms.RadioSelect(attrs={
+            'class':'scheme-dark',
+        }),
+    )

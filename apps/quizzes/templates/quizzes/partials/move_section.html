@@ -1,0 +1,6 @@
+<form hx-post="{% url 'move-section' org_id=org_id quiz_id=quiz_id section_id=section_id %}" hx-target="#sections" hx-swap="outerHTML" class="flex flex-col justify-center items-center gap-2"
+    @section-moved="quiz_modal.close();">
+    <h1 class="text-lg text-center">Move Section <span class="italic font-semibold">{{ section_title }}</span> to ?</h1>
+    {{ form.direction }}
+    <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2" type="submit">Move</button>
+</form>
