@@ -37,6 +37,7 @@ class Quiz(models.Model):
 
 class Section(models.Model):
     title = models.CharField(max_length=200)
+    description = models.TextField(blank=True,null=True)
     quiz = models.ForeignKey(
         Quiz,
         on_delete=models.CASCADE,
@@ -66,20 +67,18 @@ class Section(models.Model):
         return f"{self.title}:{self.quiz_id}:{self.index}"
 
 class Question(models.Model):
-    text = models.CharField(max_length=800)
+    text = models.TextField()
     section = models.ForeignKey(
         Section,
         on_delete=models.CASCADE,
         related_name="questions",
         related_query_name="question"
     )
-    
     def question_images_directory_path(instance, filename):
         _, extension = os.path.splitext(filename)
         return f"questions/images/{instance.section_id}/{uuid.uuid4()}{extension.lower()}"
     
     image = models.ImageField(blank = True,upload_to=question_images_directory_path,)
-    options = models.JSONField(default=list) # [{'id':.. , 'text': .. , 'is_correct': .. },...]
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
         User,
@@ -87,11 +86,33 @@ class Question(models.Model):
         related_name="questions",
         related_query_name="question"
     )
+    correct_option = models.OneToOneField(
+        "Option",
+        on_delete=models.PROTECT,
+        related_name="options",
+        null=True, 
+        blank=True,
+    )
     updated_at = models.DateTimeField(auto_now=True)
     accuracy = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     def __str__(self):
         return f"{self.section_id}: {self.id}"
+
+class Option(models.Model):
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.CASCADE,
+        related_name="options",
+        related_query_name="option"
+    )
+    text = models.CharField(
+        max_length=300
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.question_id}"
 
 class QuizClassMembership(models.Model):
     quiz = models.ForeignKey(
@@ -168,7 +189,7 @@ class Attempt(models.Model):
     marks_obtained = models.DecimalField(max_digits=6, decimal_places=2,null=True,blank=True)
     total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True)
     quiz_version = models.PositiveIntegerField()
-    connects = models.PositiveIntegerField(default=0) # count number of connects, should not be >=3, user can 2 chances of reconnect.
+    connects = models.PositiveIntegerField(default=1) # count number of connects, should not be >=3, user can 2 chances of reconnect.
     current_section_index = models.PositiveIntegerField(null=True,blank=True) # reject any answer whose question isn’t in the current section and in case of reconnect start from this section.
     status = models.CharField(
         choices=Status,
@@ -205,7 +226,12 @@ class Answer(models.Model):
         related_name="answers",
         related_query_name="answer"
     )
-    selected_options = models.JSONField(default=list)
+    selected_option = models.ForeignKey(
+        Option,
+        on_delete=models.PROTECT,
+        related_name="answers",
+        related_query_name="answer"
+    )
     is_correct = models.BooleanField(blank=True,null=True)
     marks_awarded = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
