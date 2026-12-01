@@ -15,6 +15,7 @@ from apps.orgs.utils import OrgUserType, build_slug
 from apps.classes.utils import ClassUserType
 from apps.chats.models import ChatRoom
 from django.db import transaction
+from apps.quizzes.models import QuizClassMembership
 from apps.resources.models import ResourceClassMembership
 from config.utils import render_message_to_page,render_template_inside_modal
 from apps.users.models import User
@@ -149,7 +150,8 @@ class BaseClassroomView(LoginRequiredMixin,View):
         announcements = Announcement.objects.filter(classroom_id = classroom.id).select_related('created_by').order_by('-created_at')
         announcements = annotate_is_editable(queryset=announcements,minutes=15)
         resource_memberships = ResourceClassMembership.objects.filter(classroom_id =classroom.id).select_related('resource','created_by').order_by('-created_at')
-        context = {"role":role,"classroom_name":classroom.name,"announcements":announcements,'resource_memberships':resource_memberships,"classroom_id":classroom.id,"org_id":classroom.parent_id}
+        quiz_memberships = QuizClassMembership.objects.filter(classroom_id = classroom.id).select_related('quiz','created_by').order_by('-created_at')
+        context = {"role":role,"classroom_name":classroom.name,"announcements":announcements,'resource_memberships':resource_memberships,"classroom_id":classroom.id,"org_id":classroom.parent_id,'quiz_memberships':quiz_memberships}
         if request.htmx:
             return render(request,"classes/classroom.html#classroom",context=context)
         return render(request=request,template_name=self.template_name,context=context)

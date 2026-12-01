@@ -110,7 +110,22 @@
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 p-1 text-sm xl:text-base flex-1 overflow-y-auto min-h-0">
-                        {% for quiz in quizzes %}
+                        {% for quiz_mem in quiz_memberships %}
+                        <div class="flex flex-col gap-0.5" id="res_mem-{{ res_mem.resource.id}}">
+                            <hr class="text-gray-600 border">
+                            <div class="flex justify-between">
+                                <p class="font-semibold">{{ quiz_mem.quiz.title }}</p>
+                                <div class="flex gap-1.5">
+                                    {% if request.user.user_type == 'T' %}
+                                    <a hx-get="#" 
+                                        hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="underline text-red-700 font-bold cursor-pointer">Detach</a>
+                                    {% endif %}
+                                    <a hx-get="{% url 'view-quiz' org_id=org_id quiz_id=quiz_mem.quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class="underline text-blue-500 font-bold">View</a>
+                                </div>
+                            </div>
+                            <p class="text-right font-semibold text-gray-500 text-xs xl:text-sm">~{{ quiz_mem.created_by.get_full_name }}
+                                ({{ quiz_mem.created_at|naturaltime }})</p>
+                        </div>                        
                         {% empty %}
                         <div class="flex flex-col justify-center items-center flex-1">
                             <p class="font-bold text-gray-500 italic">No quizzes attached</p>
