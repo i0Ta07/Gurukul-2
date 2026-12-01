@@ -12,7 +12,7 @@ from apps.quizzes.models import Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect, render_template_inside_modal
 from django.template.loader import render_to_string
-# Create your views here.
+from django.core.paginator import Paginator
 
 class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
     template_name = "quizzes/search_quizzes.html"
@@ -82,7 +82,6 @@ class CreateQuizView(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
         quiz.root_id = root.id
         quiz.save()
         return create_message_and_redirect(request,"Quiz created successfully",url='view-quiz',url_kwargs={'org_id':root.id,'quiz_id':quiz.id},code="success")
-
 
 class ViewQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
     template_name = 'quizzes/view_quiz.html'
@@ -249,5 +248,26 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
         response['HX-Trigger'] = 'section-moved'
         return response            
 
-
-# Send can_edit in both delete and move.
+class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    tempalte_name = 'quizzes/view_section.html'
+    template_partial_name= 'quizzes/view_section.html#view-section'
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        questions = (Question.objects.filter(section_id=section.id)
+            .select_related('correct_option','created_by')
+            .prefetch_related('options')
+            .order_by('-created_at'))
+        page = kwargs.get('page')
+        p = Paginator(questions,5)
+        page_questions = p.get_page(page)
+        page_range = p.page_range
+        last_page = len(page_range)
+        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'quiz_id':quiz.id,'page_range':page_range}
+        if len(page_range)> 1:
+            context['previous'] = page-1 if page-1 > 1 else 1
+            context['next'] = page+1 if page+1 <= last_page else page
+            context['last_page'] = last_page
+        if request.htmx:
+            return render(request,self.template_partial_name,context)
+        return render(request,self.tempalte_name,context)
