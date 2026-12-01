@@ -1,0 +1,7 @@
+<form hx-post="{% url 'edit-section-description' org_id=org_id quiz_id=quiz_id section_id=section_id %}" hx-target="this"
+    hx-swap="outerHTML" class="flex flex-col items-center gap-1.5 w-full">
+    <div class="flex w-full">
+    {{ form.description }}
+    </div>
+    <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2" type="submit">Save</button>
+</form>

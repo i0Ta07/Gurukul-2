@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.forms import MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
+from apps.quizzes.forms import EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
 from apps.quizzes.models import Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
@@ -271,3 +271,56 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
         if request.htmx:
             return render(request,self.template_partial_name,context)
         return render(request,self.tempalte_name,context)
+
+class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+    form_class = EditSectionDescriptionForm
+    template_name = "quizzes/partials/edit_section_desc.html"
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(instance=section)
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST,instance=section)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
+        form.save()
+        response = HttpResponse(f"<p class='text-sm xl:text-base' id='section-description'>{ section.description }</p>")
+        return response
+
+class AddQuestion:
+    pass
+
+class RemoveQuestion:
+    pass
+
+class EditQuestion:
+    pass
+
+class AddOption:
+    pass
+
+class EditOption:
+    pass
+
+class RemoveOption:
+    pass
+
+class ListClassroomsToAttachQuiz:
+    pass
+
+class AttachQuiz:
+    pass
+
+class DetachQuiz:
+    pass
+
+class ViewQuizHistory:
+    pass
+
+class ViewOrphanQuizzes:
+    pass

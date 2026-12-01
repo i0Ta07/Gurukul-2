@@ -87,3 +87,17 @@ class MoveSectionForm(forms.Form):
             'class':'scheme-dark',
         }),
     )
+
+class EditSectionDescriptionForm(forms.ModelForm):
+    description = forms.CharField(
+        widget=forms.Textarea(
+            attrs={
+                'autofocus': True,
+                'class': 'form-input w-full',
+                'rows': 5,
+            }
+        )
+    )
+    class Meta:
+        model = Section
+        fields = ['description']
