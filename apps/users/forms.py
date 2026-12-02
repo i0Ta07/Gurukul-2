@@ -10,7 +10,7 @@ from config.validators import image_validator
 from django.template.defaultfilters import filesizeformat
 from django.contrib.auth.forms import PasswordResetForm
 from django.template.loader import render_to_string
-from config.utils import send_email
+from config.utils import clean_file_size, send_email
 
 
 class LoginForm(AuthenticationForm):
@@ -165,9 +165,8 @@ class UpdateUserDetailsForm(forms.ModelForm):
     
     def clean_profile_photo(self):
         profile_photo = self.cleaned_data.get('profile_photo')
-        max_size = 1048576
-        if profile_photo and profile_photo.size > max_size :
-            raise ValidationError(f"File size cannot exceed {filesizeformat(max_size)}. Current size: {filesizeformat(profile_photo.size)}")        
+        if profile_photo:
+            clean_file_size(profile_photo,max_size=1.0)
         return profile_photo
     
     class Meta:

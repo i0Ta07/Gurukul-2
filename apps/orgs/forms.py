@@ -62,7 +62,7 @@ class SendInvitationForm(forms.Form):
     def clean_file(self):
         file = self.cleaned_data.get('file')
         if file:
-            clean_file_size(file,max_size=2)
+            clean_file_size(file,max_size=2.0)
         return file
     
     def clean(self):

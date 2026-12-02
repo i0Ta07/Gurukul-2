@@ -134,11 +134,11 @@ def render_template_inside_modal(request,template_name,context):
     response["HX-Reswap"] = "innerHTML" 
     return response
 
-def clean_file_size(file,max_size:int):
+def clean_file_size(file,max_size:float):
     """max_size in megabytes"""
     max_size = max_size * 1024 * 1024 
     if file.size > max_size:
         raise ValidationError(
-            f"File too large. Size must be under {filesizeformat(max_size)}."
+            f"File too large. Size must not exceed {filesizeformat(max_size)}."
             f"Current size is {filesizeformat(file.size)}."
         )
