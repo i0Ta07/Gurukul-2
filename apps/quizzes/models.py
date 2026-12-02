@@ -86,13 +86,6 @@ class Question(models.Model):
         related_name="questions",
         related_query_name="question"
     )
-    correct_option = models.OneToOneField(
-        "Option",
-        on_delete=models.PROTECT,
-        related_name="options",
-        null=True, 
-        blank=True,
-    )
     updated_at = models.DateTimeField(auto_now=True)
     accuracy = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
@@ -109,6 +102,7 @@ class Option(models.Model):
     text = models.CharField(
         max_length=300
     )
+    is_correct = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
