@@ -7,7 +7,7 @@ from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
-from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
+from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOrgMemberRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
 from apps.quizzes.models import Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect, render_template_inside_modal
@@ -248,11 +248,15 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
         response['HX-Trigger'] = 'section-moved'
         return response            
 
-class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOrgMemberRequiredMixin,View):
     tempalte_name = 'quizzes/view_section.html'
     template_partial_name= 'quizzes/view_section.html#view-section'
     def get(self,request,*args,**kwargs):
         section,quiz =  self.get_section(),self.get_quiz()
+        role = self.get_role()
+        can_edit_quiz = False
+        if role in [OrgUserType.ADMIN,OrgUserType.OWNER] or quiz.created_by_id == request.user.id:
+            can_edit_quiz = True
         root,_ = self.get_root_current_org()
         questions = (Question.objects.filter(section_id=section.id)
             .select_related('correct_option','created_by')
@@ -263,7 +267,7 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
         page_questions = p.get_page(page)
         page_range = p.page_range
         last_page = len(page_range)
-        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'quiz_id':quiz.id,'page_range':page_range}
+        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'quiz_id':quiz.id,'page_range':page_range,'can_edit_quiz':can_edit_quiz}
         if len(page_range)> 1:
             context['previous'] = page-1 if page-1 > 1 else 1
             context['next'] = page+1 if page+1 <= last_page else page

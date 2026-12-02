@@ -58,7 +58,7 @@
                                 <div class="flex justify-between w-full min-w-10">
                                     <div class="text-sm xl:text-base text-gray-400 font-bold">{{ section.index }}</div>
                                     {% if can_edit_quiz %}
-                                    <img class="size-3 xl:size-4" src="{% static 'classes/icons/svg/3-dots-horizontal.svg' %}" alt="menu" @click="open_dropdown = ! open_dropdown">
+                                    <img class="size-3 xl:size-4" src="{% static 'classes/icons/svg/3-dots-horizontal.svg' %}" alt="menu" @click="open_dropdown = ! open_dropdown"  hx-trigger="click consume">
                                     {% endif %}
                                 </div>
                                 {% if can_edit_quiz %}

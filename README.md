@@ -53,6 +53,12 @@ python manage.py tailwind update
 * At some places we could directly assign the obj_id without actually fetching the entire obj.
 * If social auth is cancelled error is raised, should have been back to login or open the auth in new window and close it if cancelled or completed.
 
+## Pending Features
+
+* Add payment Razorpay and integrate subscription tiers.
+* Quiz section + AI automation workflow.
+* Testing, Observability and Deployment.
+
 ## To do
 
 * Remove signals.py and add django-lifecycle.

@@ -51,3 +51,10 @@ class SectionQuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,Sect
         if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
             return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
         return super().dispatch(request, *args, **kwargs)
+
+class SectionQuizOrgMemberRequiredMixin(OrgMembershipRequiredMixin,SectionQuizMixin):
+    def dispatch(self, request, *args, **kwargs):
+        role = self.get_role()
+        if not role:
+            return HttpResponse("<p class='text-center font-bold text-gray-400'>You are not the member of this organization.</p>",status=200)
+        return super().dispatch(request, *args, **kwargs)
