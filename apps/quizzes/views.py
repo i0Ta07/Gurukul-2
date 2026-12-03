@@ -148,7 +148,7 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         response['HX-Trigger'] = 'section-added'
         return response
 
-class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
     form_class =  SectionForm
     template_name = "quizzes/partials/rename_section.html"
     def get(self,request,*args,**kwargs):
@@ -171,7 +171,7 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
         response['HX-Trigger'] = 'section-renamed'
         return response
 
-class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
     template_name = "quizzes/partials/delete_section.html"
     def get(self,request,*args,**kwargs):
         quiz = self.get_quiz()
@@ -206,7 +206,7 @@ class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgA
         response['HX-Trigger'] = 'section-deleted'
         return response
 
-class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
     form_class = MoveSectionForm
     template_name = "quizzes/partials/move_section.html"
 
@@ -248,7 +248,7 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdm
         response['HX-Trigger'] = 'section-moved'
         return response            
 
-class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOrgMemberRequiredMixin,View):
+class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,SectionQuizMixin,View):
     tempalte_name = 'quizzes/view_section.html'
     template_partial_name= 'quizzes/view_section.html#view-section'
     def get(self,request,*args,**kwargs):
@@ -259,7 +259,7 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOrgMemberRe
             can_edit_quiz = True
         root,_ = self.get_root_current_org()
         questions = (Question.objects.filter(section_id=section.id)
-            .select_related('correct_option','created_by')
+            .select_related('created_by')
             .prefetch_related('options')
             .order_by('-created_at'))
         page = kwargs.get('page')
@@ -267,7 +267,7 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOrgMemberRe
         page_questions = p.get_page(page)
         page_range = p.page_range
         last_page = len(page_range)
-        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'quiz_id':quiz.id,'page_range':page_range,'can_edit_quiz':can_edit_quiz}
+        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'section_id':section.id,'quiz_id':quiz.id,'page_range':page_range,'can_edit_quiz':can_edit_quiz}
         if len(page_range)> 1:
             context['previous'] = page-1 if page-1 > 1 else 1
             context['next'] = page+1 if page+1 <= last_page else page
@@ -276,7 +276,7 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOrgMemberRe
             return render(request,self.template_partial_name,context)
         return render(request,self.tempalte_name,context)
 
-class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,SectionQuizOwnerOrgAdminOwnerRequiredMixin,View):
+class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
     form_class = EditSectionDescriptionForm
     template_name = "quizzes/partials/edit_section_desc.html"
     def get(self,request,*args,**kwargs):

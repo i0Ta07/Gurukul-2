@@ -1,7 +1,7 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.models import Quiz, Section
+from apps.quizzes.models import Option, Question, Quiz, Section
 from config.utils import create_message_and_redirect
 from apps.orgs.mixins import  OrgMembershipRequiredMixin, RootOrganizationMixin
 
@@ -28,7 +28,6 @@ class QuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,QuizOrgMemb
             return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
         return super().dispatch(request, *args, **kwargs)
 
-
 class SectionRequiredMixin:
     def get_section(self):
         if not hasattr(self,"_section"):
@@ -44,17 +43,32 @@ class SectionQuizMixin(QuizOrgMembershipRequired,SectionRequiredMixin):
             return create_message_and_redirect(request,message="The given section does not belong to this quiz", url="users-dashboard",code="error")
         return super().dispatch(request, *args, **kwargs)
 
-class SectionQuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,SectionQuizMixin):
+class QuestionRequiredMixin:
+    def get_question(self):
+        if not hasattr(self,"_question"):
+            self._question = get_object_or_404(Question,pk=self.kwargs['question_id'])
+        return self._question
+
+class QuestionSectionMixin(SectionQuizMixin,QuestionRequiredMixin):
+    """Maps the question_id to section_id, to check if question belongs to the given section."""
     def dispatch(self, request, *args, **kwargs):
-        role = self.get_role()
-        quiz = self.get_quiz()
-        if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
-            return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
+        section = self.get_section()
+        question = self.get_question()
+        if section.id != question.section_id:
+            return create_message_and_redirect(request,message="The given question does not belong to this section", url="users-dashboard",code="error")
         return super().dispatch(request, *args, **kwargs)
 
-class SectionQuizOrgMemberRequiredMixin(OrgMembershipRequiredMixin,SectionQuizMixin):
+class OptionRequiredMixin:
+    def get_option(self):
+        if not hasattr(self,"_option"):
+            self._option = get_object_or_404(Option,pk=self.kwargs['option_id'])
+        return self._option
+
+class OptionQuestionMixin(QuestionSectionMixin,OptionRequiredMixin):
+    """Maps the option_id with question_id, to check if the option belongs to the given question"""
     def dispatch(self, request, *args, **kwargs):
-        role = self.get_role()
-        if not role:
-            return HttpResponse("<p class='text-center font-bold text-gray-400'>You are not the member of this organization.</p>",status=200)
+        option = self.get_option()
+        question  =self.get_question()
+        if question.id != option.question_id:
+            return create_message_and_redirect(request,message="The given option does not belong to this question", url="users-dashboard",code="error")
         return super().dispatch(request, *args, **kwargs)

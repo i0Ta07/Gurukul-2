@@ -103,7 +103,6 @@ class Option(models.Model):
         max_length=300
     )
     is_correct = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.question_id}"

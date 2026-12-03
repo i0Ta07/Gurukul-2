@@ -56,7 +56,7 @@ python manage.py tailwind update
 ## Pending Features
 
 * Add payment Razorpay and integrate subscription tiers.
-* Quiz section + AI automation workflow.
+* Quiz section + AI automation workflow + Analytics.
 * Testing, Observability and Deployment.
 
 ## To do
