@@ -6,9 +6,9 @@ from django.shortcuts import render
 from django.views import View
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.forms import EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
-from apps.quizzes.mixins import QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizOrgMemberRequiredMixin, SectionQuizOwnerOrgAdminOwnerRequiredMixin
-from apps.quizzes.models import Question, Quiz, Section
+from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
+from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
+from apps.quizzes.models import Option, Question, Quiz, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect, render_template_inside_modal
 from django.template.loader import render_to_string
@@ -296,23 +296,142 @@ class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOr
         response = HttpResponse(f"<p class='text-sm xl:text-base' id='section-description'>{ section.description }</p>")
         return response
 
-class AddQuestion:
-    pass
+class AddQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
+    form_class = QuestionForm
+    template_name= "quizzes/partials/add_question.html"
 
-class RemoveQuestion:
-    pass
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class()
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id}
+        return render(request,self.template_name,context)
 
-class EditQuestion:
-    pass
+    def post(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST,request.FILES)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
+        question = form.save(commit=False)
+        question.section_id = section.id
+        question.created_by_id = request.user.id
+        question.save()
+        response =  render(request,'quizzes/view_section.html#question',{'question':question,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
+        response['HX-Trigger'] = 'question-added'
+        return response
 
-class AddOption:
-    pass
+class DeleteQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,QuestionSectionMixin,View):
+    template_name = "quizzes/partials/delete_question.html"
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question = self.get_question()
+        root,_ = self.get_root_current_org()
+        context = {'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id}
+        return render(request,self.template_name,context)
 
-class EditOption:
-    pass
+    def post(self,request,*args,**kwargs):
+        question = self.get_question()
+        question.delete()
+        response = HttpResponse()
+        response['HX-Trigger'] = 'question-deleted'
+        return response
 
-class RemoveOption:
-    pass
+class EditQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,QuestionSectionMixin,View):
+    form_class = QuestionForm
+    template_name = 'quizzes/partials/edit_question.html'
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question = self.get_question()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(instance=question)
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question = self.get_question()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST,request.FILES,instance=question)
+        if not form.is_valid:
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id})
+        question = form.save()
+        response =  render(request,'quizzes/view_section.html#question-header',{'question':question})
+        response['HX-Trigger'] = 'question-edited'
+        return response
+
+class AddOption(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,QuestionSectionMixin,View):
+    form_class = OptionForm
+    template_name= "quizzes/partials/add_option.html"
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question = self.get_question()
+        root,_ = self.get_root_current_org()
+        form = self.form_class()
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question = self.get_question()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id,})
+        if form.cleaned_data['is_correct']:
+            if Option.objects.filter(question_id=question.id,is_correct=True).exists():
+                form.add_error(field='is_correct',error='You can only have one correct option.')
+                return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id})
+        option  = form.save(commit=False)
+        option.question_id = question.id
+        form.save()
+        response = render(request,'quizzes/view_section.html#option',context={'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question':question,'option':option})
+        response['HX-Trigger'] = 'option-added'
+        return response
+    
+class DeleteOption(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,OptionQuestionMixin,View):
+    template_name = "quizzes/partials/delete_option.html"
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question,option = self.get_question(),self.get_option()
+        root,_ = self.get_root_current_org()
+        context = {'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id,'option_id':option.id}
+        return render(request,self.template_name,context)
+    
+    def post(self,request,*args,**kwargs):
+        option = self.get_option()
+        option.delete()
+        response = HttpResponse()
+        response['HX-Trigger'] = 'option-deleted'
+        return response
+
+class EditOption(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,OptionQuestionMixin,View):
+    form_class = OptionForm
+    template_name = 'quizzes/partials/edit_option.html'
+
+    def get(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question,option = self.get_question(),self.get_option()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(instance=option)
+        context = {'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id,'option_id':option.id}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        section,quiz =  self.get_section(),self.get_quiz()
+        question,option = self.get_question(),self.get_option()
+        root,_ = self.get_root_current_org()
+        form = self.form_class(request.POST,instance=option)
+        if not form.is_valid():
+            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id,'option_id':option.id})
+        if form.cleaned_data['is_correct']:
+            if Option.objects.filter(question_id=question.id,is_correct=True).exclude(id=option.id).exists():
+                form.add_error(field='is_correct',error='You can only have one correct option.')
+                return render_template_inside_modal(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question_id':question.id,'option_id':option.id})
+        form.save()
+        response = render(request,'quizzes/view_section.html#option',context={'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id,'question':question,'option':option})
+        response['HX-Trigger'] = 'option-edited'
+        return response
 
 class ListClassroomsToAttachQuiz:
     pass
@@ -328,3 +447,11 @@ class ViewQuizHistory:
 
 class ViewOrphanQuizzes:
     pass
+
+class UnpublishQuiz:
+    pass
+
+class PublishQuiz:
+    pass
+
+# change version and total_marks

@@ -207,7 +207,7 @@ class Attempt(models.Model):
         return f"{self.student_id}:{self.membership_id}"
 
 class Answer(models.Model):
-    question = models.ForeignKey(
+    question = models.ForeignKey( # to maintain the unique attempt,question
         Question,
         on_delete=models.CASCADE,
         related_name="answers",
@@ -225,7 +225,7 @@ class Answer(models.Model):
         related_name="answers",
         related_query_name="answer"
     )
-    is_correct = models.BooleanField(blank=True,null=True)
+    is_correct = models.BooleanField(blank=True,null=True) # used for quiz reviews.
     marks_awarded = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

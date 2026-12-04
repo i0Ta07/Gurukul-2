@@ -8,42 +8,68 @@
 <div class="page-container " id="page-container" hx-history-elt>
     {% partialdef view-section inline %}
     <title> {{ section.title }}</title>
-    <div class="flex flex-col gap-1.5 flex-1 overflow-y-auto">
+    <div class="flex flex-col gap-1.5 flex-1 overflow-y-auto" x-data>
         <h1 class="text-center text-lg xl:text-2xl">{{ section.title }}</h1>
-        <div class="flex flex-col">
-            <div class="flex justify-end">
-                {% if can_edit_quiz %}
-                <a hx-get="{% url 'edit-section-description' org_id=org_id quiz_id=quiz_id section_id=section.id %}" hx-target="#section-description" hx-swap="outerHTML">
-                    <img class="size-7 rounded-full ring-1 ring-amber-500 p-1 mr-1" src="{% static 'quizzes/icons/svg/edit.svg' %}" alt="Edit description">
-                </a>
-                {% endif %}
+        <div class="flex flex-col gap-1.5">
+            {% if can_edit_quiz %}
+            <div class="flex justify-between">
+                <a hx-get="{% url 'add-question' org_id=org_id quiz_id=quiz_id section_id=section_id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();" class="base-button bg-green-700 hover:bg-green-900 w-fit">Add Question</a>
+                <a hx-get="{% url 'edit-section-description' org_id=org_id quiz_id=quiz_id section_id=section_id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();" class="base-button bg-blue-500 hover:bg-blue-700 w-fit">Edit description</a>
             </div>
+            {% endif %}
             <p class="text-sm xl:text-base" id="section-description">{{ section.description }}</p>
         </div>
-        
         <div id="questions" class="flex flex-col gap-1.5 flex-1 w-full">
             {% for question in questions %}
-            <div class="collapse collapse-arrow text-sm xl:text-base bg-base-100 border border-base-300">
+            {% partialdef question inline %}
+            <div class="collapse collapse-arrow text-sm xl:text-base bg-base-100 border border-base-300" id="question-{{ question.id }}">
                 <input type="radio" name="questions" />
                 <div class="collapse-title font-semibold">
-                    {{ forloop.counter }}. {{ question.text }}
+                    <div class="flex flex-col xl:flex-row gap-3" id="question-{{ question.id }}-header">
+                    {% partialdef question-header inline %}
+                        {% if question.image %}
+                        <img class="size-50 p-1 ring-2 ring-gray-600 rounded-2xl" src="{{ question.image.url }}" alt="Question image">
+                        {% endif %}
+                        {{ question.text }}
+                    {% endpartialdef question-header %}
+                    </div>
                 </div>
                 <div class="collapse-content text-xs xl:text-sm">
-                    <div class="flex flex-col xl:flex-row gap-3">
-                        {% if question.image %}
-                        <img class="size-75 p-1 ring-2 ring-gray-600 rounded-2xl" src="{{ question.image.url }}" alt="Question image">
-                        {% endif %}
-                        <div class="flex flex-col gap-1.5">
+                    <div class="flex flex-col gap-1.5 w-full" x-data="{ add_option_form_active: false }">
+                        <div class="flex justify-between w-full items-center">
                             <p class="font-semibold">Options</p>
+                            <div class="flex gap-1.5">
+                                <a hx-get="{% url 'edit-question' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question.id %}" class="base-button bg-amber-500 hover:bg-amber-700 w-fit text-xs" 
+                                    hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();">Edit Question</a>
+                                <a hx-get="{% url 'delete-question' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question.id %}" class="base-button bg-red-500 hover:bg-red-700 w-fit text-xs" 
+                                    hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();">Delete Question</a>
+                                <button hx-get="{% url 'add-option' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question.id %}" class="w-fit base-button bg-green-700 hover:bg-green-900 text-xs" hx-target="#options-{{ question.id }}" hx-swap="beforeend"
+                                    :disabled="add_option_form_active" @click="add_option_form_active = true" @form-removed.window="add_option_form_active = false" @option-added.window="add_option_form_active = false">Add Options</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5"  id="options-{{ question.id }}">
                             {% for option in question.options.all %}
-                            <p>{{ forloop.counter }}. {{ option.text }}</p>
+                                {% partialdef option inline %}
+                                <div class="flex gap-1" id="option-{{ option.id }}">
+                                    <p>•  {{ option.text }} {% if option.is_correct %}<span class="italic font-bold text-green-500">(Correct)</span> {% endif %}</p>
+                                    <div class="flex gap-1">
+                                        <a class="underline text-amber-500 font-bold cursor-pointer" hx-get="{% url 'edit-option' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question.id option_id=option.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();">Edit</a>
+                                        <a class="underline text-red-500 font-bold cursor-pointer" hx-get="{% url 'delete-option' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question.id option_id=option.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="quiz_modal.showModal();">Delete</a>
+                                    </div>
+                                </div>
+                                {% endpartialdef option %}
+                            {% empty %}
+                                <div class="flex flex-col items-center justify-center flex-1" @option-added.window="$el.remove()">
+                                    <p class="text-gray-400 font-bold text-sm italic">Kindly add options to this question.</p>
+                                </div>
                             {% endfor %}
                         </div>
                     </div>
                 </div>
             </div>
+            {% endpartialdef question %}
             {% empty %}
-            <div class="flex flex-col flex-1 items-center justify-center">
+            <div class="flex flex-col flex-1 items-center justify-center" @question-added.window="$el.remove()">
                 <p class="text-gray-400 font-bold italic">This section has no questions</p>
             </div>
             {% endfor %}
@@ -52,19 +78,20 @@
             <div class="join">
                 {% if page_range|length < 5 %}
                 {% for page in page_range %}
-                <button class="join-item btn xl:btn-lg"  hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section.id page=page %}" 
+                <button class="join-item btn xl:btn-lg"  hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section_id page=page %}" 
                     hx-target="#page-container" hx-swap="innerHTML" :class="{ 'btn-active': {{current_page}} === {{page}} }">{{page}}</button>
                 {% endfor %}
                 {% else %}
-                <button class="join-item btn xl:btn-lg" hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section.id page=previous %}" 
+                <button class="join-item btn xl:btn-lg" hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section_id page=previous %}" 
                     hx-target="#page-container" hx-swap="innerHTML" :class="{ 'btn-disabled': {{ current_page }}  === 1 }">«</button>
                 <button class="join-item btn xl:btn-lg">{{ current_page }}</button>
-                <button class="join-item btn xl:btn-lg" hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section.id page=next %}" 
+                <button class="join-item btn xl:btn-lg" hx-get="{% url 'view-section' org_id=org_id quiz_id=quiz_id section_id=section_id page=next %}" 
                     hx-target="#page-container" hx-swap="innerHTML" :class="{ 'btn-disabled': {{ current_page }}  === {{ last_page }} }">»</button>
                 {% endif %}
             </div>
         </div>
     </div>
+    {% include 'quizzes/search_quizzes.html#quiz-modal' %}
     {% endpartialdef view-section %}
 
 {% endblock content %}

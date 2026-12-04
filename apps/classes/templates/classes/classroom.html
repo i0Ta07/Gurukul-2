@@ -115,13 +115,13 @@
                             <hr class="text-gray-600 border">
                             <div class="flex justify-between">
                                 <p class="font-semibold">{{ quiz_mem.quiz.title }}</p>
-                                <div class="flex gap-1.5">
-                                    {% if request.user.user_type == 'T' %}
-                                    <a hx-get="#" 
-                                        hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="underline text-red-700 font-bold cursor-pointer">Detach</a>
-                                    {% endif %}
-                                    <a hx-get="{% url 'view-quiz' org_id=org_id quiz_id=quiz_mem.quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class="underline text-blue-500 font-bold">View</a>
+                                {% if request.user.user_type == 'T' %}
+                                <div class="flex gap-1.5 underline cursor-pointer font-bold">
+                                    <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
+                                    <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>                                    
+                                    <a hx-get="{% url 'view-quiz' org_id=org_id quiz_id=quiz_mem.quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class=" text-blue-500">View</a>
                                 </div>
+                                {% endif %}
                             </div>
                             <p class="text-right font-semibold text-gray-500 text-xs xl:text-sm">~{{ quiz_mem.created_by.get_full_name }}
                                 ({{ quiz_mem.created_at|naturaltime }})</p>

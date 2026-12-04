@@ -1,0 +1,15 @@
+<form hx-post="{% url 'edit-option' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question_id option_id=option_id %}"
+    class="flex flex-col gap-3 justify-center items-center" hx-swap="outerHTML" hx-target="#option-{{ option_id }}" @option-edited="quiz_modal.close()">
+    <h1>Edit Option</h1>
+    <div class="flex gap-1.5 w-full items-center justify-center">
+        {{ form.text }}
+    </div>
+    <div class="flex gap-1 w-fit items-center">
+        {{ form.is_correct }}
+        <span class="text-sm font-bold text-gray-500 shrink-0">{{ form.is_correct.label }}</span>
+    </div>
+    <button type="submit" class="base-button bg-blue-500 hover:bg-blue-700 w-1/2">Save</button>
+    <div class="h-10">
+        {% include "partials/modal_form_errors.html" %}
+    </div>
+</form>

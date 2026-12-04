@@ -1,0 +1,12 @@
+<form hx-post="{% url 'add-question' org_id=org_id quiz_id=quiz_id section_id=section_id %}" @question-added="quiz_modal.close()"
+    enctype="multipart/form-data" hx-target="#questions" hx-swap="afterbegin" class="flex flex-col items-center gap-2">
+    <h1>New Question</h1>
+    {{ form.text }}
+    <div class="flex justify-between items-center w-full">
+        <div class="flex flex-col gap-0.5">
+            {{ form.image }}
+            <span class="text-xs font-bold text-gray-500">{{ form.image.label }}</span>
+        </div>
+    </div>
+    <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2" type="submit">Next</button>
+</form>

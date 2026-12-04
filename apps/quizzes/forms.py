@@ -1,8 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
-
+from config.utils import clean_file_size
+from config.validators import image_validator
 from django import forms
-from apps.quizzes.models import Quiz, Section
+from apps.quizzes.models import Option, Question, Quiz, Section
 
 class QuizForm(forms.ModelForm):
     title = forms.CharField(max_length=100,
@@ -94,10 +95,47 @@ class EditSectionDescriptionForm(forms.ModelForm):
             attrs={
                 'autofocus': True,
                 'class': 'form-input w-full',
-                'rows': 5,
+                'rows': 10,
             }
         )
     )
     class Meta:
         model = Section
         fields = ['description']
+
+class QuestionForm(forms.ModelForm):
+    text = forms.CharField(
+        widget=forms.Textarea(
+            attrs={
+                'autofocus': True,
+                'class': 'form-input w-full',
+                'rows': 5,
+            }
+        )
+    )
+    image = forms.ImageField(widget=forms.FileInput(attrs={'class': "file-input"}),
+        required=False,validators=[image_validator],label="Image size cannot exceed 10kb")
+
+    def clean_image(self):
+        image = self.cleaned_data.get('image')
+        if image:
+            clean_file_size(image,max_size=0.01)
+        return image
+
+    class Meta:
+        model = Question
+        fields = ['text','image']
+
+
+class OptionForm(forms.ModelForm):
+    text = forms.CharField(max_length=100,
+        widget=forms.TextInput(attrs={ 'placeholder':'Option Text',
+        'class':'form-input w-full', 'autofocus': True }),
+    )
+    is_correct = forms.BooleanField(initial=False,
+        widget=forms.CheckboxInput(attrs={
+        'class':'scheme-dark',
+    }),label="Correct",required=False)
+    class Meta:
+        model = Option
+        fields = ['text','is_correct']

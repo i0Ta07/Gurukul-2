@@ -469,3 +469,6 @@ class RemoveTeacherFromClassroom(LoginRequiredMixin,ClassroomOwnerOrgAdminOwnerR
         membership.status = ClassMembership.Status.REVOKED
         membership.save(update_fields=['status'])
         return HttpResponse()
+
+class ViewAllQuizzes:
+    pass # if user is teacher show all along with unpublished, if student only published.

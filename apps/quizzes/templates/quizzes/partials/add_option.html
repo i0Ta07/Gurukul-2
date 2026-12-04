@@ -1,0 +1,15 @@
+<form hx-post="{% url 'add-option' org_id=org_id quiz_id=quiz_id section_id=section_id question_id=question_id %}"
+    class="flex flex-col gap-0.5" hx-swap="innerHTML" hx-target="this">
+    <div class="flex gap-1.5 w-full items-center justify-center">
+        {{ form.text }}
+        <button type="button" class="base-button bg-red-500 hover:bg-red-700 w-fit text-xs" @click="$el.closest('form').remove(); htmx.trigger('body', 'form-removed')">Remove</button>
+        <button type="submit" class="base-button bg-blue-500 hover:bg-blue-700 w-fit text-xs">Add</button>
+    </div>
+    <div class="flex gap-1 w-fit items-center">
+        {{ form.is_correct }}
+        <span class="text-sm font-bold text-gray-500 shrink-0">{{ form.is_correct.label }}</span>
+    </div>
+    <div class="h-10">
+        {% include "partials/modal_form_errors.html" %}
+    </div>
+</form>
