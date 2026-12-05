@@ -16,7 +16,7 @@
                     {% for field in org_fitler_form %}
                     {{ field }}
                     {% endfor %}
-                    <a hx-get="#" hx-target="#quizzes" hx-swap="innerHTML" class="base-button bg-blue-500 hover:bg-blue-700 text-center text-xs lg:text-sm w-1/2 lg:w-full">View Orphan quizzes</a>
+                    <a hx-get="{% url 'view-orphan-quizzes' org_id=org_id %}" hx-target="#quizzes" hx-swap="innerHTML" class="base-button bg-blue-500 hover:bg-blue-700 text-center text-xs lg:text-sm w-1/2 lg:w-full">View Orphan quizzes</a>
                 </div>
             </div>
             <div class="flex flex-col xl:col-span-4 p-1 items-center gap-3 flex-1 min-h-0">

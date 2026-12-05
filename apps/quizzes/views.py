@@ -433,6 +433,13 @@ class EditOption(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         response['HX-Trigger'] = 'option-edited'
         return response
 
+class ViewOrphanQuizzes(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,View):
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        orphans = Quiz.objects.filter(membership=None,root_id=root.id)
+        return render(request,"quizzes/partials/view_orphan_quizzes.html",{'orphan_quizzes':orphans,'org_id':root.id})
+
+# TODO
 class ListClassroomsToAttachQuiz:
     pass
 
@@ -443,9 +450,6 @@ class DetachQuiz:
     pass
 
 class ViewQuizHistory:
-    pass
-
-class ViewOrphanQuizzes:
     pass
 
 class UnpublishQuiz:
