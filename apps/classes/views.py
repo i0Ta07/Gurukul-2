@@ -151,6 +151,9 @@ class BaseClassroomView(LoginRequiredMixin,View):
         announcements = annotate_is_editable(queryset=announcements,minutes=15)
         resource_memberships = ResourceClassMembership.objects.filter(classroom_id =classroom.id).select_related('resource','created_by').order_by('-created_at')
         quiz_memberships = QuizClassMembership.objects.filter(classroom_id = classroom.id).select_related('quiz','created_by').order_by('-created_at')
+        if role == User.UserType.STUDENT:
+            resource_memberships = resource_memberships.filter(is_published = True)
+            quiz_memberships = quiz_memberships.filter(is_published = True)
         context = {"role":role,"classroom_name":classroom.name,"announcements":announcements,'resource_memberships':resource_memberships,"classroom_id":classroom.id,"org_id":classroom.parent_id,'quiz_memberships':quiz_memberships}
         if request.htmx:
             return render(request,"classes/classroom.html#classroom",context=context)
@@ -314,8 +317,8 @@ class CreateNewClassroomCode(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOw
 
 class FlushClassroom(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
     # delete class memberships announcements
-    # set is_active = False for quizzes
-    # verify OTP 
+    # set quiz memberships is_published to False same for resource add publushed ot them
+    # verify OTP, TODO
     pass
 
 class ViewAllAnnouncements(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequired,View):
@@ -341,9 +344,11 @@ class ViewAllAnnouncements(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequir
 class ViewAllResources(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequired,View):
     template_name= "classes/view_all_resources.html"
     def get(self,request,*args,**kwargs):
+        role = self.get_role()
         classroom = self.get_classroom()
-
         resource_memberships = classroom.resource_memberships.all().order_by('-created_by').select_related('resource','created_by').order_by('-created_at')
+        if role == User.UserType.STUDENT:
+            resource_memberships = resource_memberships.filter(is_published = True)
         p = Paginator(resource_memberships,10)
         page = kwargs.get('page')
         page_obj = p.get_page(page)

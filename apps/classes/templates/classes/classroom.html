@@ -80,12 +80,17 @@
                                     <p class="font-semibold">{{ res_mem.resource.title }}</p>
                                     <p class="badge badge-outline badge-info badge-xs xl:badge-md ">{{res_mem.resource.get_type_display}}</p>
                                 </div>
-                                <div class="flex gap-1.5">
+                                <div class="flex gap-1.5 font-bold underline cursor-pointer">
                                     {% if request.user.user_type == 'T' %}
+                                        {% if res_mem.is_published %}
+                                        <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
+                                        {% else %}
+                                        <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
+                                        {% endif %}
                                     <a hx-get="{% url 'detach-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" 
-                                        hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="underline text-red-700 font-bold cursor-pointer">Detach</a>
+                                            hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>
                                     {% endif %}
-                                    <a href="{{ res_mem.resource.url }}" target="_blank" class="underline text-blue-500 font-bold">View</a>
+                                    <a href="{{ res_mem.resource.url }}" target="_blank" class=" text-blue-500">View</a>
                                 </div>
                             </div>
                             <p class="text-right font-semibold text-gray-500 text-xs xl:text-sm">~{{ res_mem.created_by.get_full_name }}

@@ -72,6 +72,7 @@ class ResourceClassMembership(models.Model):
         related_query_name="resource_membership"
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    is_published = models.BooleanField(default=True)
     
     class Meta:
         constraints = [

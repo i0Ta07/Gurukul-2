@@ -127,7 +127,7 @@ class QuizClassMembership(models.Model):
         related_name="quiz_memberships",
         related_query_name="quiz_membership"
     )
-    published = models.BooleanField(default=True)
+    is_published = models.BooleanField(default=True)
 
     class Meta:
         constraints = [
