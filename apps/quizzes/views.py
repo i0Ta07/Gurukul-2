@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q, Exists, OuterRef
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.views import View
 from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
-from apps.classes.models import Classroom
+from apps.classes.models import ClassMembership, Classroom
 from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
@@ -14,9 +15,11 @@ from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionF
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
 from apps.quizzes.models import Option, Question, Quiz, QuizClassMembership, Section
 from apps.resources.forms import OrgFilterForm
+from apps.users.utils import create_send_notification_and_update_icon
 from config.utils import create_message_and_redirect, render_template_inside_modal
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
+from asgiref.sync import async_to_sync
 
 class SearchQuizzes(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
     template_name = "quizzes/search_quizzes.html"
@@ -483,6 +486,28 @@ class ListClassroomsToAttachQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMemb
         context = {'hierarchies':hierarchies,"org_id":root.id,"quiz_id":quiz.id}
         return render(request,"quizzes/partials/list_classrooms_to_attach_quiz.html",context=context)
 
+class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    def post(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        classroom = self.get_classroom()
+        try: 
+            QuizClassMembership.objects.create(quiz_id=quiz.id,classroom_id=classroom.id,created_by_id=request.user.id)
+        except IntegrityError:
+            return HttpResponse("<p class='text-center text-green-500'>This quiz is already attached to this classroom.</p>")
+        users_id = list(ClassMembership.objects.filter(classroom_id = classroom.id,status = ClassMembership.Status.ACCEPTED).values_list('user_id',flat=True))
+        users_id.append(classroom.owner_id) # Add owner
+        try:
+            users_id.remove(request.user.id)
+        except ValueError:
+            pass  # remove current user
+        url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
+        body = f"{request.user.get_full_name()} attached {quiz.title} to {classroom.name}"
+        async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
+        return HttpResponse(f"<p class='text-green-700 italic font-bold'>{quiz.title} is successfully attached to {classroom.name}</p>")
+
+class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    pass
+
 # TODO
 class ViewQuizHistory:
     pass
@@ -491,12 +516,6 @@ class UnpublishQuiz:
     pass
 
 class PublishQuiz:
-    pass
-
-class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
-    pass
-
-class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     pass
 
 # TODO

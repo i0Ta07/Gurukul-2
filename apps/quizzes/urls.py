@@ -2,7 +2,7 @@ from django.urls import path
 
 from apps.quizzes.views import ( CreateQuiz, DeleteOption, EditQuestion, EditSectionDescription,SearchQuizzes,ViewQuiz,
     EditQuiz,AddSection,RenameSection,DeleteSection,MoveSection, ViewSection, AddQuestion, AddOption,DeleteQuestion, EditOption,
-    ViewOrphanQuizzes, DeleteQuiz, ListClassroomsToAttachQuiz
+    ViewOrphanQuizzes, DeleteQuiz, ListClassroomsToAttachQuiz, AttachQuiz
 )
 
 urlpatterns = [
@@ -12,6 +12,7 @@ urlpatterns = [
     path('view/<int:org_id>/<int:quiz_id>',ViewQuiz.as_view(),name='view-quiz'),
     path('edit/<int:org_id>/<int:quiz_id>',EditQuiz.as_view(),name='edit-quiz'),
     path("list/classrooms/attach/quiz/<int:org_id>/<int:quiz_id>",ListClassroomsToAttachQuiz.as_view(),name="list-classrooms-to-attach-quiz"),
+    path("attach/<int:org_id>/<int:classroom_id>/<int:quiz_id>",AttachQuiz.as_view(),name="attach-quiz"),
     path('delete/<int:org_id>/<int:quiz_id>',DeleteQuiz.as_view(),name='delete-quiz'),
     path('add/section/<int:org_id>/<int:quiz_id>',AddSection.as_view(),name='add-section'),
     path('rename/section/<int:org_id>/<int:quiz_id>/<int:section_id>',RenameSection.as_view(),name='rename-section'),
