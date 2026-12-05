@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Exists, OuterRef
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
 from django.views import View
 from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
@@ -13,7 +13,7 @@ from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
-from apps.quizzes.models import Option, Question, Quiz, QuizClassMembership, Section
+from apps.quizzes.models import Attempt, Option, Question, Quiz, QuizClassMembership, Section
 from apps.resources.forms import OrgFilterForm
 from apps.users.utils import create_send_notification_and_update_icon
 from config.utils import create_message_and_redirect, render_template_inside_modal
@@ -506,7 +506,22 @@ class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequi
         return HttpResponse(f"<p class='text-green-700 italic font-bold'>{quiz.title} is successfully attached to {classroom.name}</p>")
 
 class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
-    pass
+    template_name = "quizzes/partials/detach_quiz.html"
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        context = {'org_id':root.id,'quiz_id':quiz.id,'classroom_id':classroom.id,'classroom_name':classroom.name,'quiz_title':quiz.title}
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        quiz_mem = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        if Attempt.objects.filter(membership_id = quiz_mem.id,status = Attempt.Status.IN_PROGRESS).exists():
+            return HttpResponse("<p class='text-center font-bold'>Someone from this classroom, is attempting the given quiz. You cannot detach it until the attempt is done.</p>")
+        quiz_mem.delete()
+        response = HttpResponse()
+        response['HX-Trigger'] = 'quiz-detached'
+        return response
 
 # TODO
 class ViewQuizHistory:
