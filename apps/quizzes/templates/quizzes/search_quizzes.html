@@ -39,7 +39,7 @@
                             <p class="font-semibold">{{ quiz.title }}</p>
                             <div class="flex gap-1 flex-wrap cursor-pointer">
                                 <a class="underline text-yellow-500 font-bold" @click="quiz_modal.showModal();" hx-get="#" hx-target="#modal_container" hx-swap="innerHTML">History</a>
-                                <a class="underline text-red-700 font-bold" @click="quiz_modal.showModal();" hx-get="#" hx-target="#modal_container" hx-swap="innerHTML">Delete</a>
+                                <a class="underline text-red-700 font-bold" @click="quiz_modal.showModal();" hx-get="{% url 'delete-quiz' org_id=org_id quiz_id=quiz.id %}" hx-target="#modal_container" hx-swap="innerHTML">Delete</a>
                                 <a class="underline text-green-700 font-bold" @click="quiz_modal.showModal();" hx-get="#" hx-target="#modal_container" hx-swap="innerHTML">Attach</a>
                                 <a hx-get="{% url 'view-quiz' org_id=org_id quiz_id=quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class="underline text-blue-500 font-bold">View</a>
                             </div>

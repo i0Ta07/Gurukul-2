@@ -8,13 +8,13 @@ from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
-from apps.quizzes.models import Option, Question, Quiz, Section
+from apps.quizzes.models import Option, Question, Quiz, QuizClassMembership, Section
 from apps.resources.forms import OrgFilterForm
 from config.utils import create_message_and_redirect, render_template_inside_modal
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 
-class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
+class SearchQuizzes(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
     template_name = "quizzes/search_quizzes.html"
     template_partial_name = "quizzes/search_quizzes.html#search-quizzes"
     search_quiz_form_class=SearchQuizForm
@@ -58,7 +58,7 @@ class SearchQuizzesView(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRe
 
             return render(request,'quizzes/search_quizzes.html#render-results',context={'quizzes':quizzes,'org_id':root.id})
 
-class CreateQuizView(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin, View):
+class CreateQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin, View):
     form_class = QuizForm
     template_name = "quizzes/create_quiz.html"
     template_partial_name = 'quizzes/create_quiz.html#create-quiz'
@@ -76,7 +76,6 @@ class CreateQuizView(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
         form = self.form_class(request.POST)
         if not form.is_valid():
             return render(request,self.template_partial_name,{'org_id':root.id,'form':form,"org_name":root.name})
-
         quiz = form.save(commit=False)
         quiz.created_by_id = request.user.id
         quiz.root_id = root.id
@@ -120,6 +119,26 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         form.save()
         messages.success(request,message="Quiz Updated successfully",)
         return render(request,self.template_name,{'form':self.form_class(instance=quiz),'org_id':root.id,'quiz_id':quiz.id})
+
+class DeleteQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,View):
+    template_name = "quizzes/partials/delete_quiz.html"
+
+    def get(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        root,_ = self.get_root_current_org()
+        if QuizClassMembership.objects.filter(quiz_id = quiz.id).exists():
+            return HttpResponse("<p class='text-center font-bold'>The Quiz is attached to classroom, hence it cannot be deleted.</p>")
+        return render(request,self.template_name,context={'org_id':root.id,'quiz_id':quiz.id,})
+
+    def post(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        root,_ = self.get_root_current_org()
+        if QuizClassMembership.objects.filter(quiz_id = quiz.id).exists():
+            return HttpResponse("<p class='text-center font-bold'>The Quiz is attached to classroom, hence it cannot be deleted.</p>")
+        quiz.delete()
+        response = HttpResponse()
+        response['HX-Trigger'] = 'quiz-deleted'
+        return response
 
 class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,View):
     form_class = SectionForm

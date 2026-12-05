@@ -1,0 +1,8 @@
+<form class="flex flex-col gap-3 items-center justify-center" hx-swap="delete" hx-target="#quiz-{{ quiz_id }}"
+    hx-post="{% url 'delete-quiz' org_id=org_id quiz_id=quiz_id %}" @quiz-deleted="quiz_modal.close();">
+    <h1>Are you sure you want to delete this quiz?</h1>
+    <div class="flex gap-3 w-1/2">
+        <button type="submit" class="base-button w-1/2 bg-red-500">Yes</button>
+        <button type="button" class="base-button w-1/2 bg-blue-500" @click="quiz_modal.close();">No</button>
+    </div>
+</form>

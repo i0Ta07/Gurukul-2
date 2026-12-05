@@ -15,7 +15,7 @@ class QuizForm(forms.ModelForm):
         'class':'form-input w-full',
     }))
     switch_sections = forms.BooleanField(initial=False,
-        widget=forms.CheckboxInput(attrs={
+        required=False, widget=forms.CheckboxInput(attrs={
         'class':'scheme-dark',
     }))
     marks_per_question = forms.DecimalField(initial=Decimal("1.00"),
