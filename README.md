@@ -57,7 +57,7 @@ python manage.py tailwind update
 
 * Add payment Razorpay and integrate subscription tiers.
 * Quiz section + AI automation workflow + Analytics.
-* Testing, Observability and Deployment.
+* Testing, CI/CD, Observability and Deployment.
 
 ## To do
 

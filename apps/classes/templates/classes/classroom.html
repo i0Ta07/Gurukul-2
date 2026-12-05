@@ -124,7 +124,7 @@
                                 {% if request.user.user_type == 'T' %}
                                 <div class="flex gap-1.5 underline cursor-pointer font-bold">
                                     {% if quiz_mem.is_published %}
-                                    <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
+                                    <a hx-get="{% url 'unpublish-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
                                     {% else %}
                                     <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
                                     {% endif %}

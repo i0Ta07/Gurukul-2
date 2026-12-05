@@ -1,0 +1,11 @@
+<form hx-post="{% url 'unpublish-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_id %}" 
+    hx-target="#quiz_mem-{{ quiz_id }}" hx-swap="outerHTML" @quiz-unpublished="classroom_modal.close();">
+    <div class="flex flex-col gap-3 text-center">
+        <h1>Unpublish Quiz</h1>
+        <p>Are you sure you want to unpublish <span class="font-bold italic text-yellow-500">{{ quiz_title }}</span>?</p>
+        <div class="flex gap-3">
+            <button class="base-button bg-red-500 hover:bg-red-700" type="submit">Yes</button>
+            <button class="base-button bg-blue-500 hover:bg-blue-700" type="button" @click="classroom_modal.close();">No</button>
+        </div>
+    </div>
+</form>

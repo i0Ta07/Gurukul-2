@@ -6,7 +6,7 @@ from django.http import HttpResponse
 from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
 from django.views import View
-from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
+from apps.classes.mixins import ClassroomMemberOrgAdminOwnerRequired, ClassroomOwnerTeacherOrgAdminOwnerRequired
 from apps.classes.models import ClassMembership, Classroom
 from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
@@ -510,6 +510,9 @@ class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequi
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
         classroom, quiz = self.get_classroom(),self.get_quiz()
+        quiz_mem = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        if Attempt.objects.filter(membership_id = quiz_mem.id,status = Attempt.Status.IN_PROGRESS).exists():
+            return HttpResponse("<p class='text-center font-bold'>Someone from this classroom, is attempting the given quiz. You cannot detach it until the attempt is done.</p>")
         context = {'org_id':root.id,'quiz_id':quiz.id,'classroom_id':classroom.id,'classroom_name':classroom.name,'quiz_title':quiz.title}
         return render(request,self.template_name,context)
 
@@ -539,8 +542,27 @@ class ViewQuizHistory(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequi
 
         return render(request,"quizzes/partials/view_quiz_history.html",{'snapshots':final})
 
-class UnpublishQuiz:
-    pass
+class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomMemberOrgAdminOwnerRequired,View):
+    template_name = "quizzes/partials/unpublish_quiz.html"
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        quiz_mem = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        if Attempt.objects.filter(membership_id = quiz_mem.id,status = Attempt.Status.IN_PROGRESS).exists():
+            return HttpResponse("<p class='text-center font-bold'>Someone from this classroom, is attempting the given quiz. You cannot set it to unpublished until the attempt is done.</p>")
+        return render(request,self.template_name,{'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id,'quiz_title':quiz.title})
+    
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        quiz_mem = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        if Attempt.objects.filter(membership_id = quiz_mem.id,status = Attempt.Status.IN_PROGRESS).exists():
+            return HttpResponse("<p class='text-center font-bold'>Someone from this classroom, is attempting the given quiz. You cannot set it to unpublished until the attempt is done.</p>")
+        quiz_mem.is_published = False
+        quiz_mem.save(update_fields=["is_published"])
+        response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id})
+        response['HX-Trigger'] = 'quiz-unpublished'
+        return response
 
 class PublishQuiz:
     pass
