@@ -1,9 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
+from django.db.models import Q, Exists, OuterRef
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views import View
+from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
+from apps.classes.models import Classroom
+from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
@@ -458,16 +462,28 @@ class ViewOrphanQuizzes(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipReq
         orphans = Quiz.objects.filter(membership=None,root_id=root.id)
         return render(request,"quizzes/partials/view_orphan_quizzes.html",{'orphan_quizzes':orphans,'org_id':root.id})
 
+class ListClassroomsToAttachQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        quiz,role = self.get_quiz(),self.get_role()
+
+        classrooms = Classroom.objects.filter(parent__path__startswith=root.path).select_related('parent')
+        if role not in [OrgUserType.ADMIN, OrgUserType.OWNER]:
+            classrooms = classrooms.filter(Q(membership__user_id=request.user.id, membership__status='A') | Q(owner_id=request.user.id)).distinct()
+        attached = QuizClassMembership.objects.filter(
+            quiz_id=quiz.id,
+            classroom_id=OuterRef('pk'),
+        )
+
+        classrooms = classrooms.annotate(
+            is_attached=Exists(attached)
+        ).filter(is_attached=False)
+
+        hierarchies = generate_classroom_hierarchy(classrooms = classrooms)
+        context = {'hierarchies':hierarchies,"org_id":root.id,"quiz_id":quiz.id}
+        return render(request,"quizzes/partials/list_classrooms_to_attach_quiz.html",context=context)
+
 # TODO
-class ListClassroomsToAttachQuiz:
-    pass
-
-class AttachQuiz:
-    pass
-
-class DetachQuiz:
-    pass
-
 class ViewQuizHistory:
     pass
 
@@ -477,4 +493,11 @@ class UnpublishQuiz:
 class PublishQuiz:
     pass
 
+class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    pass
+
+class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    pass
+
+# TODO
 # change version and total_marks

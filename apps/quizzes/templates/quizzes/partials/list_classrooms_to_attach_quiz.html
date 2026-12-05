@@ -1,0 +1,32 @@
+<div class="flex flex-col flex-1 max-h-100">
+    <h1 class="text-center">Attach Quiz</h1>
+    <div class="flex flex-col gap-3 p-1 overflow-y-auto min-h-0 flex-1">
+        {% for classroom_id,hierarchy in hierarchies.items %}
+        <div class="flex flex-1 p-1">
+            <form hx-post="#" class="flex flex-1"
+                hx-target="this" hx-swap="innerHTML">
+                <div class="flex items-center justify-between gap-1.5 flex-1">
+                    <div class="flex gap-1 text-sm  lg:text-lg flex-wrap">
+                        {% for node in hierarchy %}
+                        {% if not forloop.first %}
+                        <p class="font-semibold">{{ node.name }}</p>
+                            {% if not forloop.last %}
+                            <span>></span>
+                            {% endif %}
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    <button class="base-button bg-blue-500 w-fit text-xs lg:text-sm shrink-0" type="submit">Attach</button>
+                </div>
+            </form>  
+        </div>
+        <hr class="text-gray-600">
+        {% empty %}
+        <p class="font-bold italic text-gray-500 text-center">Given quiz is already attached to all the classes in which you are authorized to attach it.</p>
+        {% endfor %}
+    </div>
+    <div class="flex flex-col items-center justify-center h-12">
+        <a hx-get="{% url 'search-quizzes' org_id=org_id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true"  class="w-fit base-button bg-green-700 hover:bg-green-900 text-xs xl:text-sm">Go To Search Quizzes</a>
+        {% include 'partials/modal_messages.html' %}
+    </div>
+</div>

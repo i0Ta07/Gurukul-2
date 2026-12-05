@@ -11,5 +11,5 @@ urlpatterns = [
     path("view/history/<int:org_id>/<int:resource_id>",ViewResourceHistory.as_view(),name="view-resource-history"),
     path("attach/<int:org_id>/<int:classroom_id>/<int:resource_id>",AttachResource.as_view(),name="attach-resource"),
     path("detach/<int:org_id>/<int:classroom_id>/<int:resource_id>",DetachResource.as_view(),name="detach-resource"),
-    path("list/classerooms/attach/resource/<int:org_id>/<int:resource_id>",ListClassroomsToAttachResource.as_view(),name="list-classrooms-to-attach-resource"),
+    path("list/classrooms/attach/resource/<int:org_id>/<int:resource_id>",ListClassroomsToAttachResource.as_view(),name="list-classrooms-to-attach-resource"),
 ]

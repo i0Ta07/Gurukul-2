@@ -34,7 +34,7 @@ def validate_classroom(parent:Organization,instance:Classroom):
 def _get_user_class_role(classroom:Classroom,user:User):
     if classroom.owner_id  == user.id:
         return ClassUserType.OWNER
-    elif ClassMembership.objects.filter(user_id = user.id,classroom_id = classroom.id).exists():
+    elif ClassMembership.objects.filter(user_id = user.id,classroom_id = classroom.id,status=ClassMembership.Status.ACCEPTED).exists():
         if user.user_type == User.UserType.TEACHER:
             return ClassUserType.TEACHER
         elif user.user_type == User.UserType.STUDENT:
