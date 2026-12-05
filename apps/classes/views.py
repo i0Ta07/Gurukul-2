@@ -475,5 +475,25 @@ class RemoveTeacherFromClassroom(LoginRequiredMixin,ClassroomOwnerOrgAdminOwnerR
         membership.save(update_fields=['status'])
         return HttpResponse()
 
-class ViewAllQuizzes:
-    pass # if user is teacher show all along with unpublished, if student only published.
+class ViewAllQuizzes(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequired,View):
+    template_name= "classes/view_all_quizzes.html"
+    partial_template_name = 'classes/view_all_quizzes.html#view-all-quizzes'
+    def get(self,request,*args,**kwargs):
+        role = self.get_role()
+        classroom = self.get_classroom()
+        quiz_memberships = classroom.quiz_memberships.all().order_by('-created_by').select_related('quiz','created_by').order_by('-created_at')
+        if role == User.UserType.STUDENT:
+            quiz_memberships = quiz_memberships.filter(is_published = True)
+        p = Paginator(quiz_memberships,10)
+        page = kwargs.get('page')
+        page_obj = p.get_page(page)
+        page_range = p.page_range
+        last_page = len(page_range)
+        context = {'current_page':page,'quiz_memberships':page_obj,'classroom_name':classroom.name,'org_id':classroom.parent_id,'classroom_id':classroom.id,'page_range':page_range,'org_id':classroom.parent_id}
+        if len(page_range)> 1:
+            context['previous'] = page-1 if page-1 > 1 else 1
+            context['next'] = page+1 if page+1 <= last_page else page
+            context['last_page'] = last_page
+        if request.htmx:
+            return render(request,self.partial_template_name,context)
+        return render(request,self.template_name,context)

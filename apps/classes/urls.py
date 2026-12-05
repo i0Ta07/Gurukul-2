@@ -3,7 +3,7 @@ from apps.classes.views import (
     CreateClassroom,ViewClassroomFromOrgs,ViewClassroomDetails,EditAnnouncement,DeleteAnnouncement,
     RenameClassroom,DeleteClassroom,ListClassrooms,ViewClassroomFromDashboard,JoinClassroom,CreateAnnouncement,
     ShareClassroom,CreateNewClassroomCode,ViewAllAnnouncements,ViewAllResources,ViewClassroomConfig,LeaveClassroom,
-    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom
+    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom, ViewAllQuizzes
 )
 
 urlpatterns = [
@@ -20,6 +20,7 @@ urlpatterns = [
     path("create/new/classroom/code/<int:org_id>/<int:classroom_id>",CreateNewClassroomCode.as_view(),name="create-new-classroom-code"),
     path("view/all/announcements/<int:org_id>/<int:classroom_id>/<int:page>",ViewAllAnnouncements.as_view(),name='view-all-announcements'),
     path("view/all/resources/<int:org_id>/<int:classroom_id>/<int:page>",ViewAllResources.as_view(),name='view-all-resources'),
+    path("view/all/quizzes/<int:org_id>/<int:classroom_id>/<int:page>",ViewAllQuizzes.as_view(),name='view-all-quizzes'),
     path("view/config/<int:org_id>/<int:classroom_id>",ViewClassroomConfig.as_view(),name='view-classroom-config'),
     path("leave/classroom/<int:classroom_id>",LeaveClassroom.as_view(),name='leave-classroom'),
     path("transfer/ownership/<int:org_id>/<int:classroom_id>",TransferClassroomOwnership.as_view(),name='transfer-classroom-ownership'),

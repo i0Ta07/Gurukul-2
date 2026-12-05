@@ -87,7 +87,7 @@
                                         {% else %}
                                         <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
                                         {% endif %}
-                                    <a hx-get="{% url 'detach-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" 
+                                        <a hx-get="{% url 'detach-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" 
                                             hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>
                                     {% endif %}
                                     <a href="{{ res_mem.resource.url }}" target="_blank" class=" text-blue-500">View</a>
@@ -111,18 +111,23 @@
                             {% if request.user.user_type == "T" %}
                             <a href="{% url 'search-quizzes' org_id=org_id %}"  class="w-fit base-button bg-green-700 hover:bg-green-800 text-xs xl:text-sm">Attach</a>
                             {% endif %}
-                            <a href="#" class="w-fit base-button bg-indigo-600 hover:bg-indigo-800 text-xs xl:text-sm">View All</a>
+                            <a hx-get="{% url 'view-all-quizzes' org_id=org_id classroom_id=classroom_id page=1 %}" hx-swap="innerHTML" hx-push-url="true" hx-target="#page-container" class="w-fit base-button bg-indigo-600 hover:bg-indigo-800 text-xs xl:text-sm">View All</a>
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 p-1 text-sm xl:text-base flex-1 overflow-y-auto min-h-0">
                         {% for quiz_mem in quiz_memberships %}
+                        {% partialdef quiz-membership inline %}
                         <div class="flex flex-col gap-0.5" id="res_mem-{{ res_mem.resource.id}}">
                             <hr class="text-gray-600 border">
                             <div class="flex justify-between">
                                 <p class="font-semibold">{{ quiz_mem.quiz.title }}</p>
                                 {% if request.user.user_type == 'T' %}
                                 <div class="flex gap-1.5 underline cursor-pointer font-bold">
+                                    {% if quiz_mem.is_published %}
                                     <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
+                                    {% else %}
+                                    <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
+                                    {% endif %}
                                     <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>                                    
                                     <a hx-get="{% url 'view-quiz' org_id=org_id quiz_id=quiz_mem.quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class=" text-blue-500">View</a>
                                 </div>
@@ -130,7 +135,8 @@
                             </div>
                             <p class="text-right font-semibold text-gray-500 text-xs xl:text-sm">~{{ quiz_mem.created_by.get_full_name }}
                                 ({{ quiz_mem.created_at|naturaltime }})</p>
-                        </div>                        
+                        </div>
+                        {% endpartialdef quiz-membership %}
                         {% empty %}
                         <div class="flex flex-col justify-center items-center flex-1">
                             <p class="font-bold text-gray-500 italic">No quizzes attached</p>
