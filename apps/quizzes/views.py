@@ -523,9 +523,21 @@ class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequi
         response['HX-Trigger'] = 'quiz-detached'
         return response
 
-# TODO
-class ViewQuizHistory:
-    pass
+class ViewQuizHistory(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
+    def get(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
+        root,_ = self.get_root_current_org()
+        snapshots = quiz.snapshots
+        template = root.config.template()
+        final = []
+        for snap in snapshots:
+            temp = {}
+            for node in template:
+                if node in snap:
+                    temp[node] = snap[node]
+            final.append(temp)
+
+        return render(request,"quizzes/partials/view_quiz_history.html",{'snapshots':final})
 
 class UnpublishQuiz:
     pass

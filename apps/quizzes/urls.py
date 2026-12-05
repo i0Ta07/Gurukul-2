@@ -2,7 +2,7 @@ from django.urls import path
 
 from apps.quizzes.views import ( CreateQuiz, DeleteOption, EditQuestion, EditSectionDescription,SearchQuizzes,ViewQuiz,
     EditQuiz,AddSection,RenameSection,DeleteSection,MoveSection, ViewSection, AddQuestion, AddOption,DeleteQuestion, EditOption,
-    ViewOrphanQuizzes, DeleteQuiz, ListClassroomsToAttachQuiz, AttachQuiz, DetachQuiz
+    ViewOrphanQuizzes, DeleteQuiz, ListClassroomsToAttachQuiz, AttachQuiz, DetachQuiz, ViewQuizHistory
 )
 
 urlpatterns = [
@@ -11,6 +11,7 @@ urlpatterns = [
     path("view/orphans/<int:org_id>",ViewOrphanQuizzes.as_view(),name="view-orphan-quizzes"),
     path('view/<int:org_id>/<int:quiz_id>',ViewQuiz.as_view(),name='view-quiz'),
     path('edit/<int:org_id>/<int:quiz_id>',EditQuiz.as_view(),name='edit-quiz'),
+    path("view/history/<int:org_id>/<int:quiz_id>",ViewQuizHistory.as_view(),name="view-quiz-history"),
     path("list/classrooms/attach/quiz/<int:org_id>/<int:quiz_id>",ListClassroomsToAttachQuiz.as_view(),name="list-classrooms-to-attach-quiz"),
     path("attach/<int:org_id>/<int:classroom_id>/<int:quiz_id>",AttachQuiz.as_view(),name="attach-quiz"),
     path("detach/<int:org_id>/<int:classroom_id>/<int:quiz_id>",DetachQuiz.as_view(),name="detach-quiz"),
