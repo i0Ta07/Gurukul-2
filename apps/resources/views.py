@@ -229,3 +229,29 @@ class ViewOrphanResources(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipR
         root,_ = self.get_root_current_org()
         orphans = Resource.objects.filter(membership=None,root_id=root.id)
         return render(request,"resources/partials/view_orphan_resources.html",{'orphan_resources':orphans,'org_id':root.id})
+
+# TODO
+class PublishResource(LoginRequiredMixin,TeacherRequiredMixin,ResourceOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    template_name = "resources/partials/publish_resource.html"
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, resource = self.get_classroom(),self.get_resource()
+        return render(request,self.template_name,{'org_id':root.id,'classroom_id':classroom.id,'resource_id':resource.id,'resource_title':resource.title})
+    
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, resource = self.get_classroom(),self.get_resource()
+        res_mem = get_object_or_404(ResourceClassMembership,classroom_id=classroom.id,resource_id=resource.id)
+        res_mem.is_published = True
+        res_mem.save(update_fields=["is_published"])
+        users_id = get_classroom_users_ids(classroom=classroom,current_user_id=request.user.id)
+        url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
+        body = f"{request.user.get_full_name()} published {resource.title} to {classroom.name}"
+        async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
+        response = render(request,'classes/classroom.html#resource-membership',context = {'res_mem':res_mem,'org_id':root.id,'classroom_id':classroom.id})
+        response['HX-Trigger'] = 'resource-published'
+        return response
+
+
+class UnpublishResource:
+    pass
