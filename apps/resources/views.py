@@ -15,7 +15,7 @@ from apps.resources.mixins import ResourceOrgMembershipRequired
 from apps.resources.models import Resource, ResourceClassMembership
 from config.utils import render_message_to_page,htmx_redirect
 from django.db import IntegrityError
-from apps.users.utils import create_send_notification_and_update_icon
+from apps.users.utils import create_send_notification_and_update_icon, get_classroom_users_ids
 from asgiref.sync import async_to_sync
 
 class SearchResources(OrgMembershipRequiredMixin,TeacherRequiredMixin,LoginRequiredMixin,View):
@@ -189,12 +189,7 @@ class AttachResource(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequir
             )
         except IntegrityError:
             return HttpResponse("<p class='text-center text-green-500'>This resource is already attached to this classroom.</p>")
-        users_id = list(ClassMembership.objects.filter(classroom_id = classroom.id,status = ClassMembership.Status.ACCEPTED).values_list('user_id',flat=True))
-        users_id.append(classroom.owner_id) # Add owner
-        try:
-            users_id.remove(request.user.id)
-        except ValueError:
-            pass  # remove current user
+        users_id = get_classroom_users_ids(classroom=classroom,current_user_id=request.user.id)
         url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
         body = f"{request.user.get_full_name()} attached {resource.title} to {classroom.name}"
         async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")

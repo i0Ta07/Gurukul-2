@@ -15,7 +15,7 @@ from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionF
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
 from apps.quizzes.models import Attempt, Option, Question, Quiz, QuizClassMembership, Section
 from apps.resources.forms import OrgFilterForm
-from apps.users.utils import create_send_notification_and_update_icon
+from apps.users.utils import create_send_notification_and_update_icon, get_classroom_users_ids
 from config.utils import create_message_and_redirect, render_template_inside_modal
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
@@ -494,12 +494,7 @@ class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequi
             QuizClassMembership.objects.create(quiz_id=quiz.id,classroom_id=classroom.id,created_by_id=request.user.id)
         except IntegrityError:
             return HttpResponse("<p class='text-center text-green-500'>This quiz is already attached to this classroom.</p>")
-        users_id = list(ClassMembership.objects.filter(classroom_id = classroom.id,status = ClassMembership.Status.ACCEPTED).values_list('user_id',flat=True))
-        users_id.append(classroom.owner_id) # Add owner
-        try:
-            users_id.remove(request.user.id)
-        except ValueError:
-            pass  # remove current user
+        users_id = get_classroom_users_ids(classroom=classroom,current_user_id=request.user.id)
         url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
         body = f"{request.user.get_full_name()} attached {quiz.title} to {classroom.name}"
         async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")

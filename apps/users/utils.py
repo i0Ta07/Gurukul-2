@@ -8,6 +8,7 @@ from channels.layers import get_channel_layer
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from django.db.models import Count
+from apps.classes.models import ClassMembership, Classroom
 from apps.orgs.utils import get_invitation_count_key
 from apps.users.models import Notification
 from django.core.cache import cache
@@ -133,3 +134,12 @@ async def set_notification_icon_count_to_zero(user_id):
     )
     key = get_notification_count_key(user_id=user_id)
     await cache.aset(key,0,900)
+
+def get_classroom_users_ids(classroom:Classroom,current_user_id:int) -> List[int]:
+    users_id = list(ClassMembership.objects.filter(classroom_id = classroom.id,status = ClassMembership.Status.ACCEPTED).values_list('user_id',flat=True))
+    users_id.append(classroom.owner_id) # Add owner
+    try:
+        users_id.remove(current_user_id)
+    except ValueError:
+        pass  # remove current user
+    return users_id
