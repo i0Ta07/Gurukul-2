@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
 from django.views import View
-from apps.classes.mixins import ClassroomMemberOrgAdminOwnerRequired, ClassroomOwnerTeacherOrgAdminOwnerRequired
+from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
 from apps.classes.models import Classroom
 from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
@@ -559,7 +559,7 @@ class ViewQuizHistory(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequi
 
         return render(request,"quizzes/partials/view_quiz_history.html",{'snapshots':final})
 
-class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomMemberOrgAdminOwnerRequired,View):
+class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "quizzes/partials/unpublish_quiz.html"
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
@@ -581,7 +581,7 @@ class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipReq
         response['HX-Trigger'] = 'quiz-unpublished'
         return response
 
-class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomMemberOrgAdminOwnerRequired,View):
+class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "quizzes/partials/publish_quiz.html"
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
@@ -598,6 +598,6 @@ class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequi
         url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
         body = f"{request.user.get_full_name()} published {quiz.title} to {classroom.name}"
         async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
-        response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id})
+        response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id})
         response['HX-Trigger'] = 'quiz-published'
         return response
