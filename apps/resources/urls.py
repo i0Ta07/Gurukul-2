@@ -1,7 +1,7 @@
 from django.urls import path
 from apps.resources.views import (CreateResource, DeleteResource, SearchResources, UpdateResource,
     ListClassroomsToAttachResource, AttachResource,DetachResource,ViewResourceHistory,ViewOrphanResources,
-    PublishResource
+    PublishResource, UnpublishResource
     )
 
 urlpatterns = [
@@ -15,5 +15,6 @@ urlpatterns = [
     path("detach/<int:org_id>/<int:classroom_id>/<int:resource_id>",DetachResource.as_view(),name="detach-resource"),
     path("list/classrooms/attach/resource/<int:org_id>/<int:resource_id>",ListClassroomsToAttachResource.as_view(),name="list-classrooms-to-attach-resource"),
     path("publish/<int:org_id>/<int:classroom_id>/<int:resource_id>",PublishResource.as_view(),name="publish-resource"),
+    path("unpublish/<int:org_id>/<int:classroom_id>/<int:resource_id>",UnpublishResource.as_view(),name="unpublish-resource"),
 
 ]

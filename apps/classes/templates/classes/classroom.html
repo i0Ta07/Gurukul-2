@@ -83,9 +83,9 @@
                                 <div class="flex gap-1.5 font-bold underline cursor-pointer">
                                     {% if request.user.user_type == 'T' %}
                                         {% if res_mem.is_published %}
-                                        <a hx-get="#" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
+                                        <a hx-get="{% url 'unpublish-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
                                         {% else %}
-                                        <a hx-get="{% url 'publish-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}"hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
+                                        <a hx-get="{% url 'publish-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
                                         {% endif %}
                                         <a hx-get="{% url 'detach-resource' org_id=org_id classroom_id=classroom_id resource_id=res_mem.resource.id %}" 
                                             hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>

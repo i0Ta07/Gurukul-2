@@ -230,7 +230,6 @@ class ViewOrphanResources(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipR
         orphans = Resource.objects.filter(membership=None,root_id=root.id)
         return render(request,"resources/partials/view_orphan_resources.html",{'orphan_resources':orphans,'org_id':root.id})
 
-# TODO
 class PublishResource(LoginRequiredMixin,TeacherRequiredMixin,ResourceOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "resources/partials/publish_resource.html"
     def get(self,request,*args,**kwargs):
@@ -253,5 +252,19 @@ class PublishResource(LoginRequiredMixin,TeacherRequiredMixin,ResourceOrgMembers
         return response
 
 
-class UnpublishResource:
-    pass
+class UnpublishResource(LoginRequiredMixin,TeacherRequiredMixin,ResourceOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+    template_name = "resources/partials/unpublish_resource.html"
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, resource = self.get_classroom(),self.get_resource()
+        return render(request,self.template_name,{'org_id':root.id,'classroom_id':classroom.id,'resource_id':resource.id,'resource_title':resource.title})
+    
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, resource = self.get_classroom(),self.get_resource()
+        res_mem = get_object_or_404(ResourceClassMembership,classroom_id=classroom.id,resource_id=resource.id)
+        res_mem.is_published = False
+        res_mem.save(update_fields=["is_published"])
+        response = render(request,'classes/classroom.html#resource-membership',context = {'res_mem':res_mem,'org_id':root.id,'classroom_id':classroom.id,'resource_id':resource.id})
+        response['HX-Trigger'] = 'resource-unpublished'
+        return response
