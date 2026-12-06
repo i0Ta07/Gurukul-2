@@ -28,8 +28,8 @@ class Quiz(models.Model):
         related_name="quizzes",
         related_query_name="quiz"
     )
-    version = models.PositiveIntegerField(default=1) # lock this on ongoing attempt
-    total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0) # change everytime you delete or add a question
+    version = models.DecimalField(max_digits=4, decimal_places=2, default=1) # lock this on ongoing attempt
+    total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0)
     snapshots = models.JSONField(default=list,blank = True)
 
     def __str__(self):
@@ -183,6 +183,7 @@ class Attempt(models.Model):
     total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True)
     quiz_version = models.PositiveIntegerField()
     connects = models.PositiveIntegerField(default=1) # count number of connects, should not be >=3, user can 2 chances of reconnect.
+    warnings = models.PositiveIntegerField(default=0) # max 3 warning like exit full screen etc.
     current_section_index = models.PositiveIntegerField(null=True,blank=True) # reject any answer whose question isn’t in the current section and in case of reconnect start from this section.
     status = models.CharField(
         choices=Status,

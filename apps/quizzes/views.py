@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
@@ -7,7 +8,7 @@ from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
 from django.views import View
 from apps.classes.mixins import ClassroomMemberOrgAdminOwnerRequired, ClassroomOwnerTeacherOrgAdminOwnerRequired
-from apps.classes.models import ClassMembership, Classroom
+from apps.classes.models import Classroom
 from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
@@ -20,6 +21,8 @@ from config.utils import create_message_and_redirect, render_template_inside_mod
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 from asgiref.sync import async_to_sync
+
+QUIZ_VERSION_INCREMENT = Decimal(0.01)
 
 class SearchQuizzes(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
     template_name = "quizzes/search_quizzes.html"
@@ -123,7 +126,11 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         form = self.form_class(request.POST,instance=quiz)
         if not form.is_valid():
             return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
-        form.save()
+        
+        if form.changed_data != ['title']:
+            quiz.version += QUIZ_VERSION_INCREMENT
+            form.changed_data.append('version')
+        form.save()  
         messages.success(request,message="Quiz Updated successfully",)
         return render(request,self.template_name,{'form':self.form_class(instance=quiz),'org_id':root.id,'quiz_id':quiz.id})
 
@@ -169,6 +176,8 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         section.quiz_id= quiz.id
         section.created_by_id= request.user.id
         section.save()
+        quiz.version += QUIZ_VERSION_INCREMENT
+        quiz.save(update_fields=['version'])
         messages.success(request,"Section added successfully")
         response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         response['HX-Trigger'] = 'section-added'
@@ -215,14 +224,15 @@ class DeleteSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwn
 
         greater_index_sections = Section.objects.filter(quiz_id=quiz.id,index__gt=current_section.index).order_by('index')
         with transaction.atomic():
-            question_exist = Question.objects.filter(section_id=current_section.id).exists()
-            if question_exist:
+            if Question.objects.filter(section_id=current_section.id).exists():
                 return HttpResponse("<p class='text-center'>There are questions attached to this section. Flush the section first and continue.</p>")
             current_section.delete()
             for section in greater_index_sections:
                 section.index -= 1
 
             Section.objects.bulk_update(greater_index_sections, ['index'])
+            quiz.version += QUIZ_VERSION_INCREMENT
+            quiz.save(update_fields=['version'])
 
         html = ""
         for section in greater_index_sections:
@@ -266,6 +276,8 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwner
                 other_section.index -=1
                 section.index += 1
                 Section.objects.bulk_update([other_section,section],['index'])
+        quiz.version += QUIZ_VERSION_INCREMENT
+        quiz.save(update_fields=['version'])
         html = render_to_string('quizzes/view_quiz.html#section-row',{'section':other_section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         html += render_to_string('quizzes/partials/render_moved_section.html',{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True,'swap_method_and_target_id':f'outerHTML:#section-{other_section.id}'})
         response = HttpResponse(html)
@@ -343,6 +355,9 @@ class AddQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwner
         question.section_id = section.id
         question.created_by_id = request.user.id
         question.save()
+        quiz.total_marks += 1
+        quiz.version += QUIZ_VERSION_INCREMENT
+        quiz.save(update_fields=['total_marks','version'])
         response =  render(request,'quizzes/view_section.html#question',{'question':question,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
         response['HX-Trigger'] = 'question-added'
         return response
@@ -357,8 +372,15 @@ class DeleteQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOw
         return render(request,self.template_name,context)
 
     def post(self,request,*args,**kwargs):
+        quiz = self.get_quiz()
         question = self.get_question()
         question.delete()
+        update_fields = ['version']
+        if quiz.total_marks > 0:
+            quiz.total_marks -= 1
+            update_fields.append('total_marks')
+        quiz.version += QUIZ_VERSION_INCREMENT
+        quiz.save(update_fields=update_fields)
         response = HttpResponse()
         response['HX-Trigger'] = 'question-deleted'
         return response
@@ -579,5 +601,3 @@ class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequi
         response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id})
         response['HX-Trigger'] = 'quiz-published'
         return response
-# TODO
-# change version and total_marks
