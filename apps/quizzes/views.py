@@ -559,8 +559,25 @@ class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipReq
         response['HX-Trigger'] = 'quiz-unpublished'
         return response
 
-class PublishQuiz:
-    pass
-
+class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomMemberOrgAdminOwnerRequired,View):
+    template_name = "quizzes/partials/publish_quiz.html"
+    def get(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        return render(request,self.template_name,{'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id,'quiz_title':quiz.title})
+    
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom, quiz = self.get_classroom(),self.get_quiz()
+        quiz_mem = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        quiz_mem.is_published = True
+        quiz_mem.save(update_fields=["is_published"])
+        users_id = get_classroom_users_ids(classroom=classroom,current_user_id=request.user.id)
+        url_path = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
+        body = f"{request.user.get_full_name()} published {quiz.title} to {classroom.name}"
+        async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
+        response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id,'quiz_id':quiz.id})
+        response['HX-Trigger'] = 'quiz-published'
+        return response
 # TODO
 # change version and total_marks
