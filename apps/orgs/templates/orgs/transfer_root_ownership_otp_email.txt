@@ -1,7 +1,7 @@
 {% autoescape off %}
 Hi {{ user_full_name }},
 
-We received a request to transfer the ownership of "{{ root_org_name }}" to {{ new_owner_name }} ({{ new_owner_email }})
+We received a request to transfer the ownership of "{{ root_org_name }}" to {{ new_owner_name }} (@{{ new_owner_username }})
 
 To confirm this action, please use the following One-Time Password (OTP):
 

@@ -11,7 +11,6 @@ from openpyxl import load_workbook
 from django.core.validators import EmailValidator
 from collections.abc import Iterable
 from django.db.models.query import QuerySet
-import secrets
 
 class OrgUserType(StrEnum):
     OWNER = "Owner"
@@ -288,12 +287,6 @@ def get_emails_from_excel(file):
         'count': len(emails),   
         'header_used': False,
     }
-                
-def generate_numeric_otp(length=6):
-    """Generates a secure, unpredictable numeric string"""
-    digits = "0123456789"
-    otp = "".join(secrets.choice(digits) for _ in range(length))
-    return otp
 
 def delete_root_org_otp_key(user_id:int,org_id:int):
     return f"otp:delete_root:{org_id}:{user_id}"

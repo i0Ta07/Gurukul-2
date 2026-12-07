@@ -6,7 +6,7 @@ from django.http import HttpResponse
 from django.urls import reverse
 from django.template.loader import render_to_string
 from config.tasks import send_email_task
-import qrcode,json
+import qrcode,json,secrets
 from io import BytesIO
 from django.core.files.base import ContentFile
 from django.contrib.sites.shortcuts import get_current_site
@@ -142,3 +142,9 @@ def clean_file_size(file,max_size:float):
             f"File too large. Size must not exceed {filesizeformat(max_size)}."
             f"Current size is {filesizeformat(file.size)}."
         )
+
+def generate_numeric_otp(length=6):
+    """Generates a secure, unpredictable numeric string"""
+    digits = "0123456789"
+    otp = "".join(secrets.choice(digits) for _ in range(length))
+    return otp

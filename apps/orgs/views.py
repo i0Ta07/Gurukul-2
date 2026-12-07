@@ -14,14 +14,14 @@ from config.utils import create_message_and_redirect
 from apps.orgs.utils import ( OrgUserType,
     validata_create_child_org,validate_create_root_org,build_slug,
     resolve_parent_path_and_build_breadcrumbs,get_emails_from_excel,
-    build_membership_slug,annotate_memberships,generate_numeric_otp,
-    delete_root_org_otp_key,validate_rename_org,transfer_ownership_otp_key,
+    build_membership_slug,annotate_memberships,delete_root_org_otp_key,
+    validate_rename_org,transfer_ownership_otp_key,
     )
 from apps.classes.utils import ClassUserType
 from django.core.cache import cache
 from apps.orgs.utils import get_invitation_count_key
 from django.contrib.auth.hashers import make_password,check_password
-from config.utils import send_email,render_template_inside_modal
+from config.utils import send_email, render_template_inside_modal, generate_numeric_otp
 from config.settings import EMAIL_EXPIRY_DURATION
 from django.template.loader import render_to_string
 from channels.layers import get_channel_layer
@@ -603,9 +603,10 @@ class TransferRootOwnershipSendOTP(LoginRequiredMixin,TeacherRequiredMixin,OrgOw
             receiver=[owner.email],
             context={
                     "otp":otp,"root_org_name":root_org.name,"user_full_name":owner.get_full_name(),
-                    "new_owner_email":new_owner_membership.teacher.email,"new_owner_name":new_owner_membership.teacher.get_full_name()
+                    "new_owner_username":new_owner_membership.teacher.username,"new_owner_name":new_owner_membership.teacher.get_full_name()
                 }
         )
+        messages.success(request,"OTP has been sent to registered email.")
         return render(request, 'orgs/partials/transfer_root_ownership_verify_otp.html', {"root_org_name":root_org.name,**kwargs})            
         # Save id in redis 
         # Send OTP and display OTP form
