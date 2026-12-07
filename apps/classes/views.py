@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from apps.classes.forms import AnnouncementForm, ClassroomNameForm
 from django.contrib import messages
 from django.views import View
-from apps.classes.utils import generate_classroom_hierarchy, validate_classroom,validate_unique_classroom_siblings
+from apps.classes.utils import generate_classroom_hierarchy,get_transfer_classroom_ownership_key, validate_classroom,validate_unique_classroom_siblings
 from apps.orgs.models import OrgMembership
 from apps.orgs.utils import OrgUserType, build_slug
 from apps.classes.utils import ClassUserType
@@ -17,9 +17,9 @@ from apps.chats.models import ChatRoom
 from django.db import transaction
 from apps.quizzes.models import QuizClassMembership
 from apps.resources.models import ResourceClassMembership
-from config.utils import render_message_to_page,render_template_inside_modal
+from config.utils import render_message_to_page,render_template_inside_modal,send_email
 from apps.users.models import User
-from config.utils import create_message_and_redirect, get_website_context
+from config.utils import create_message_and_redirect, get_website_context,generate_numeric_otp
 from django.db.models import Q
 from asgiref.sync import async_to_sync
 from apps.users.utils import create_send_notification_and_update_icon, get_classroom_users_ids
@@ -28,6 +28,10 @@ from datetime import timedelta
 from config.utils import annotate_is_editable
 import uuid
 from django.core.paginator import Paginator
+from django.core.cache import cache
+from django.contrib.auth.hashers import make_password,check_password
+from config.settings import EMAIL_EXPIRY_DURATION
+from django.shortcuts import redirect
 
 # You can view all the classrooms in the present organization, but you can access if you are owner/admin or is the owner of the class.
 
@@ -404,6 +408,40 @@ class LeaveClassroom(LoginRequiredMixin,ClassroomMembershipRequired,View):
         membership.delete()
         return create_message_and_redirect(request,f'You are no longer part of {classroom.name}','users-dashboard',code="success")
 
+class TransferClassroomOwnershipSendOTP(LoginRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
+    def post(self,request,*args,**kwargs):
+        root,_ =  self.get_root_current_org()
+        classroom = self.get_classroom()
+        new_owner_id = request.POST.get("new_owner_id")
+        owner_membership = get_object_or_404(ClassMembership.objects.select_related('user'),classroom_id = classroom.id, user_id=new_owner_id,status = ClassMembership.Status.ACCEPTED)
+        if owner_membership.user.user_type != User.UserType.TEACHER:
+            return HttpResponse("<p class='text-center font-bold'>New owner is not a teacher.</p>")
+        
+        key = get_transfer_classroom_ownership_key(classroom_id=classroom.id,user_id=request.user.id)
+        if cache.get(key=key):
+            messages.success(request,"An OTP has already been sent to your registered email.")
+            return render(request, 'classes/partials/transfer_classroom_ownership_verify_otp.html',  {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})             
+        otp = generate_numeric_otp(length=6)
+        otp_hash = make_password(otp)
+        cache.set(
+            key=key,
+            value={
+                "otp_hash":otp_hash,
+                "attempts":0,
+                'new_owner_id':owner_membership.user_id
+            },
+            timeout=EMAIL_EXPIRY_DURATION
+        )
+        send_email(
+            email_template_name="classes/transfer_classroom_ownership_otp_email.txt",
+            html_email_template_name="classes/transfer_classroom_ownership_otp_email.html",
+            subject=f"Request for Classroom Ownership Transfer: {classroom.name}",
+            receiver=[request.user.email],
+            context={"otp":otp,"classroom_name":classroom.name,"user_full_name":request.user.get_full_name(),'new_owner_name':owner_membership.user.get_full_name(),'new_owner_username':owner_membership.user.username}
+        )
+        messages.success(request,"OTP has been sent to registered email.")
+        return render(request, 'classes/partials/transfer_classroom_ownership_verify_otp.html', {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})             
+
 class TransferClassroomOwnership(LoginRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
     def get(self,request,*args,**kwargs):
         classroom = self.get_classroom()
@@ -414,16 +452,33 @@ class TransferClassroomOwnership(LoginRequiredMixin,ClassroomOwnerOrgAdminOwnerR
         return render(request,'classes/partials/transfer_classroom_ownership.html',context)
 
     def post(self,request,*args,**kwargs):
+        root,_ =  self.get_root_current_org()
         classroom = self.get_classroom()
-        new_owner_id = request.POST.get("new_owner_id")
-        owner_membership = get_object_or_404(ClassMembership,classroom_id = classroom.id, user_id=new_owner_id)
-        with transaction.atomic():
-            owner_membership.delete()
-            ClassMembership.objects.create(classroom_id=classroom.id,user_id=classroom.owner_id,)
-            classroom.owner_id = new_owner_id
-            classroom.save(update_fields=['owner'])
-            
-        return create_message_and_redirect(request,"Owner changed successfully",'users-dashboard',code="success")
+        key = get_transfer_classroom_ownership_key(classroom_id=classroom.id,user_id=request.user.id)
+        data = cache.get(key)
+        if not data:
+            return create_message_and_redirect(request,message="OTP expired",url='users-dashboard',code="error")
+        data['attempts'] += 1
+        if check_password(password=request.POST.get('otp'),encoded=data['otp_hash']):
+            new_owner_id = data['new_owner_id']
+            owner_membership = get_object_or_404(ClassMembership,classroom_id = classroom.id, user_id=new_owner_id)
+            with transaction.atomic():
+                owner_membership.delete()
+                ClassMembership.objects.create(classroom_id=classroom.id,user_id=classroom.owner_id,)
+                classroom.owner_id = new_owner_id
+                classroom.save(update_fields=['owner'])
+            cache.delete(key)
+            redirect_url = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
+            response = redirect(redirect_url)
+            response['HX-Trigger'] = "transfer-classroom-ownership-otp-verified"
+            return response
+        elif data['attempts'] >= 3:
+            cache.delete(key)
+            return create_message_and_redirect(request,message="Maximum 3 attempts. Try again later.",url='users-dashboard',code="error")
+        else:
+            messages.error(request,message=f"Incorrect OTP. Attempts Remaining: {(3 - data['attempts'])}")
+            cache.set(key=key,value=data,timeout=300)
+            return render_template_inside_modal(request, 'classes/partials/transfer_classroom_ownership_verify_otp.html', {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})             
 
 class RemoveStudentFromClassroom(LoginRequiredMixin,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     def get(self,request,*args,**kwargs):

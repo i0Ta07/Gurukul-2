@@ -3,7 +3,7 @@ from apps.classes.views import (
     CreateClassroom,ViewClassroomFromOrgs,ViewClassroomDetails,EditAnnouncement,DeleteAnnouncement,
     RenameClassroom,DeleteClassroom,ListClassrooms,ViewClassroomFromDashboard,JoinClassroom,CreateAnnouncement,
     ShareClassroom,CreateNewClassroomCode,ViewAllAnnouncements,ViewAllResources,ViewClassroomConfig,LeaveClassroom,
-    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom, ViewAllQuizzes
+    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom, ViewAllQuizzes, TransferClassroomOwnershipSendOTP
 )
 
 urlpatterns = [
@@ -23,6 +23,7 @@ urlpatterns = [
     path("view/all/quizzes/<int:org_id>/<int:classroom_id>/<int:page>",ViewAllQuizzes.as_view(),name='view-all-quizzes'),
     path("view/config/<int:org_id>/<int:classroom_id>",ViewClassroomConfig.as_view(),name='view-classroom-config'),
     path("leave/classroom/<int:classroom_id>",LeaveClassroom.as_view(),name='leave-classroom'),
+    path("transfer/ownership/verify-otp/<int:org_id>/<int:classroom_id>",TransferClassroomOwnershipSendOTP.as_view(),name='transfer-classroom-ownership-verify-otp'),
     path("transfer/ownership/<int:org_id>/<int:classroom_id>",TransferClassroomOwnership.as_view(),name='transfer-classroom-ownership'),
     path("remove/student/<int:org_id>/<int:classroom_id>/<int:student_id>",RemoveStudentFromClassroom.as_view(),name='remove-student-from-classroom'),
     path("remove/teacher/<int:org_id>/<int:classroom_id>/<int:teacher_id>",RemoveTeacherFromClassroom.as_view(),name='remove-teacher-from-classroom'),

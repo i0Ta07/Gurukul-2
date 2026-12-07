@@ -74,3 +74,6 @@ def generate_classroom_hierarchy(classrooms:Iterable[Classroom]):
     for classroom in classrooms:
         classroom_hierarchy[classroom.id] = hierarchy[classroom.parent_id] + [classroom]
     return classroom_hierarchy
+
+def get_transfer_classroom_ownership_key(classroom_id:int,user_id:int):
+    return f"otp:transfer-ownership:{classroom_id}:{user_id}"
