@@ -65,7 +65,6 @@ python manage.py tailwind update
 * Fix the mixins ordering.
 * Add Pagination.
 * Add whatsapp API for announcements.
-* Change the QR code link from classes to c.
 
 ## Remember
 

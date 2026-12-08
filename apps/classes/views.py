@@ -391,7 +391,7 @@ class ViewAllAnnouncements(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequir
         classroom = self.get_classroom()
         announcements =  classroom.announcements.all().select_related('created_by').order_by('-created_at')
         announcements = annotate_is_editable(queryset=announcements,minutes=15)
-        p = Paginator(announcements,9)
+        p = Paginator(announcements,8)
         page = kwargs.get('page')
         page_obj = p.get_page(page)
         page_range = p.page_range
@@ -453,7 +453,6 @@ class ViewClassroomConfig(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequire
         return render(request,self.template_name,context)
 
 class LeaveClassroom(LoginRequiredMixin,ClassroomMembershipRequired,View):
-
     def get(self,request,*args,**kwargs):
         classroom = self.get_classroom()
         role = self.get_role()
