@@ -84,3 +84,6 @@ def reset_classroom_code(classroom:Classroom,request):
     classroom.code = uuid.uuid4()
     website_context = get_website_context(request)
     classroom.save(website_context=website_context,update_fields=['code'])
+
+def get_flush_classroom_key(classroom_id:int,user_id:int):
+    return f"otp:flush-classroom:{classroom_id}:{user_id}"

@@ -3,7 +3,8 @@ from apps.classes.views import (
     CreateClassroom,ViewClassroomFromOrgs,ViewClassroomDetails,EditAnnouncement,DeleteAnnouncement,
     RenameClassroom,DeleteClassroom,ListClassrooms,ViewClassroomFromDashboard,JoinClassroom,CreateAnnouncement,
     ShareClassroom,CreateNewClassroomCode,ViewAllAnnouncements,ViewAllResources,ViewClassroomConfig,LeaveClassroom,
-    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom, ViewAllQuizzes, TransferClassroomOwnershipSendOTP
+    TransferClassroomOwnership,RemoveStudentFromClassroom,RemoveTeacherFromClassroom, ViewAllQuizzes, TransferClassroomOwnershipSendOTP,
+    FlushClassroom,FlushClassroomSendOTP
 )
 
 urlpatterns = [
@@ -25,6 +26,8 @@ urlpatterns = [
     path("leave/classroom/<int:classroom_id>",LeaveClassroom.as_view(),name='leave-classroom'),
     path("transfer/ownership/verify-otp/<int:org_id>/<int:classroom_id>",TransferClassroomOwnershipSendOTP.as_view(),name='transfer-classroom-ownership-verify-otp'),
     path("transfer/ownership/<int:org_id>/<int:classroom_id>",TransferClassroomOwnership.as_view(),name='transfer-classroom-ownership'),
+    path("flush/classroom/<int:org_id>/<int:classroom_id>/",FlushClassroom.as_view(),name='flush-classroom'),
+    path("flush/classroom//verify-otp/<int:org_id>/<int:classroom_id>/",FlushClassroomSendOTP.as_view(),name='flush-classroom-verify-otp'),
     path("remove/student/<int:org_id>/<int:classroom_id>/<int:student_id>",RemoveStudentFromClassroom.as_view(),name='remove-student-from-classroom'),
     path("remove/teacher/<int:org_id>/<int:classroom_id>/<int:teacher_id>",RemoveTeacherFromClassroom.as_view(),name='remove-teacher-from-classroom'),
 

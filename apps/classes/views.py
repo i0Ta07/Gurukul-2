@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from apps.classes.forms import AnnouncementForm, ClassroomNameForm
 from django.contrib import messages
 from django.views import View
-from apps.classes.utils import generate_classroom_hierarchy,get_transfer_classroom_ownership_key, validate_classroom,validate_unique_classroom_siblings
+from apps.classes.utils import generate_classroom_hierarchy, get_flush_classroom_key,get_transfer_classroom_ownership_key, reset_classroom_code, validate_classroom,validate_unique_classroom_siblings
 from apps.orgs.models import OrgMembership
 from apps.orgs.utils import OrgUserType, build_slug
 from apps.classes.utils import ClassUserType
@@ -26,7 +26,6 @@ from apps.users.utils import create_send_notification_and_update_icon, get_class
 from django.utils import timezone
 from datetime import timedelta
 from config.utils import annotate_is_editable
-import uuid
 from django.core.paginator import Paginator
 from django.core.cache import cache
 from django.contrib.auth.hashers import make_password,check_password
@@ -319,11 +318,72 @@ class CreateNewClassroomCode(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOw
         response = HttpResponse("<p class='text-center'>New code has been generated. Please, close this modal.</p>")
         return response
 
+class FlushClassroomSendOTP(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
+    def post(self,request,*args,**kwargs):
+        classroom = self.get_classroom()
+        root, _ = self.get_root_current_org()
+
+        key = get_flush_classroom_key(classroom_id=classroom.id,user_id=request.user.id)
+        if cache.get(key=key):
+            messages.success(request,"An OTP has already been sent to your registered email.")
+            return render(request, 'classes/partials/flush_classroom_verify_otp.html',  {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})            
+        otp = generate_numeric_otp(length=6)
+        otp_hash = make_password(password=otp)
+        
+        cache.set(key=key,value={
+            'otp_hash':otp_hash,
+            'attempts':0
+        },
+        timeout=EMAIL_EXPIRY_DURATION)
+        send_email(
+            email_template_name="classes/flush_classroom_otp_email.txt",
+            html_email_template_name="classes/flush_classroom_otp_email.html",
+            subject=f"Flush Classroom: {classroom.name}",
+            receiver=[request.user.email],
+            context={"otp":otp,"classroom_name":classroom.name,"user_full_name":request.user.get_full_name(),}
+        )
+        messages.success(request,"OTP has been sent to registered email")
+        return render(request, 'classes/partials/flush_classroom_verify_otp.html',  {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})            
+
 class FlushClassroom(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
-    # delete class memberships announcements
-    # set quiz memberships is_published to False same for resource add publushed ot them
-    # verify OTP, TODO
-    pass
+
+    template_name='classes/flush_classroom.html'
+    template_partial_name = 'classes/flush_classroom.html#flush-classroom'
+    def get(self,request,*args,**kwargs):
+        classroom = self.get_classroom()
+        root,_ = self.get_root_current_org()
+        context = {'classroom_id':classroom.id,'org_id':root.id,'classroom_name':classroom.name,}
+        if request.htmx:
+            return render(request,self.template_partial_name,context)
+        return render(request,self.template_name,context)
+
+    def post(self,request,*args,**kwargs):
+        root,_ = self.get_root_current_org()
+        classroom = self.get_classroom()
+        key = get_flush_classroom_key(classroom_id=classroom.id,user_id=request.user.id)
+        data = cache.get(key)
+        if not data:
+            return create_message_and_redirect(request,message="OTP expired",url='users-dashboard',code="error")
+        data['attempts'] += 1
+        if check_password(password=request.POST.get('otp'),encoded=data['otp_hash']):
+            with transaction.atomic():
+                Announcement.objects.filter(classroom_id=classroom.id).delete()
+                ResourceClassMembership.objects.filter(classroom_id=classroom.id).update(is_published=False)
+                QuizClassMembership.objects.filter(classroom_id=classroom.id).update(is_published=False)
+                ClassMembership.objects.filter(classroom_id=classroom.id,status = ClassMembership.Status.ACCEPTED,user__user_type=User.UserType.STUDENT).delete()
+                reset_classroom_code(classroom=classroom,request=request)
+            cache.delete(key)
+            redirect_url = reverse('view-classroom-dashboard',kwargs={'slug':classroom.slug,'classroom_id':classroom.id})
+            response = redirect(redirect_url)
+            response['HX-Trigger'] = "flush-classroom-otp-verified"
+            return response
+        elif data['attempts'] >= 3:
+            cache.delete(key)
+            return create_message_and_redirect(request,message="Maximum 3 attempts. Try again later.",url='users-dashboard',code="error")
+        else:
+            messages.error(request,message=f"Incorrect OTP. Attempts Remaining: {(3 - data['attempts'])}")
+            cache.set(key=key,value=data,timeout=300)
+            return render_template_inside_modal(request, 'classes/partials/flush_classroom_verify_otp.html',  {"classroom_name":classroom.name,'org_id':root.id,'classroom_id':classroom.id})             
 
 class ViewAllAnnouncements(LoginRequiredMixin,ClassroomMemberOrgAdminOwnerRequired,View):
     template_name= 'classes/view_all_announcements.html'

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Flush Classroom ({{ classroom_name }}){% endblock %}
+
+{% block content %}
+
+<div class="page-container" id="page-container" hx-target="#page-container" hx-boost="true" hx-history-elt>
+    {% partialdef flush-classroom inline %}
+    <title>Flush Classroom ({{ classroom_name }})</title>
+    <div class="flex flex-col items-center justify-center flex-1 gap-3" x-data>
+        <div class="flex flex-col items-center justify-center">
+            <h1>Flush Classroom ({{ classroom_name }})</h1>
+            <p class="text-amber-400 font-bold">THIS IS AN IRREVERSIBLE ACTION</p>
+        </div>
+        <p class="text-lg font-semibold">It will perform the following operations:</p>
+        <ul class="list list-disc font-semibold">
+            <li>Delete all the annoucements</li>
+            <li>Unpublish all resources and quizzes</li>
+            <li>Remove all the students</li>
+            <li>Generate New Joining link and QR code</li>
+        </ul>
+        <form hx-post="{% url 'flush-classroom-verify-otp' org_id=org_id classroom_id=classroom_id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="flex flex-col items-center justify-center  w-full">
+            <button class="base-button bg-red-500 hover:bg-red-700 w-1/4">Flush</button>
+        </form>
+    </div>
+    {% include 'classes/classroom.html#classroom-modal' %}
+    {% endpartialdef flush-classroom %}
+</div>
+{% endblock content %}
