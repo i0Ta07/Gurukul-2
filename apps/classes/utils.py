@@ -6,6 +6,8 @@ from apps.users.models import User
 from enum import StrEnum
 from typing import Iterable
 from apps.orgs.utils import generate_org_hierarchy
+from config.utils import get_website_context
+import uuid
 
 class ClassUserType(StrEnum):
     OWNER = "Classroom Owner"
@@ -77,3 +79,8 @@ def generate_classroom_hierarchy(classrooms:Iterable[Classroom]):
 
 def get_transfer_classroom_ownership_key(classroom_id:int,user_id:int):
     return f"otp:transfer-ownership:{classroom_id}:{user_id}"
+
+def reset_classroom_code(classroom:Classroom,request):
+    classroom.code = uuid.uuid4()
+    website_context = get_website_context(request)
+    classroom.save(website_context=website_context,update_fields=['code'])

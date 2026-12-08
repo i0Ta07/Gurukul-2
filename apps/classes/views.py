@@ -303,17 +303,19 @@ class ShareClassroom(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerTeach
     def get(self,request,*args,**kwargs):
         classroom = self.get_classroom()
         root,_ = self.get_root_current_org()
+        role = self.get_role()
+        can_create_new_code = False
+        if role in [OrgUserType.OWNER,OrgUserType.ADMIN] or classroom.owner_id == request.user.id:
+            can_create_new_code = True
         website_context = get_website_context(request)
-        classroom_link = f"{website_context['protocol']}://{website_context['domain']}/classes/join/{classroom.code}"
-        context = {'classroom_link':classroom_link,'classroom_qr_code':classroom.qr_code.url,'classroom_name':classroom.name,'classroom_id':classroom.id,'org_id':root.id}
+        classroom_link = f"{website_context['protocol']}://{website_context['domain']}/c/join/{classroom.code}"
+        context = {'classroom_link':classroom_link,'classroom_qr_code':classroom.qr_code.url,'classroom_name':classroom.name,'classroom_id':classroom.id,'org_id':root.id,'can_create_new_code':can_create_new_code}
         return render(request,"classes/partials/share_classroom.html",context)
 
 class CreateNewClassroomCode(LoginRequiredMixin,TeacherRequiredMixin,ClassroomOwnerOrgAdminOwnerRequired,View):
     def post(self,request,*args,**kwargs):
         classroom = self.get_classroom()
-        classroom.code = uuid.uuid4()
-        website_context = get_website_context(request)
-        classroom.save(website_context=website_context,update_fields=['code'])
+        reset_classroom_code(classroom=classroom,request=request)
         response = HttpResponse("<p class='text-center'>New code has been generated. Please, close this modal.</p>")
         return response
 

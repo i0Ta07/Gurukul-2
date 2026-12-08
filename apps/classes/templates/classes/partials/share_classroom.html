@@ -27,9 +27,11 @@
             <img class="size-15 xl:size-20" src="{% static 'classes/icons/svg/qr-code.svg' %}" alt="show-qr-code" title="show-qr-code">
         </button>
     </div>
+    {% if can_create_new_code %}
     <form hx-post="{% url 'create-new-classroom-code' org_id=org_id classroom_id=classroom_id  %}" hx-target="#modal_container" hx-swap="innerHTML">
         <button type="submit" class="base-button bg-blue-500">Create New Joining Code</button>
     </form>
+    {% endif %}
 </div>
 
 {% block scripts %}

@@ -57,7 +57,7 @@ class Classroom(models.Model):
             website_context = kwargs.pop("website_context", None) # consume additional kwargs
             if not website_context:
                 raise ValidationError("Cannot create/update QR without website_context inside save method")
-            link = f"{website_context['protocol']}://{website_context['domain']}/classes/join/{self.code}"
+            link = f"{website_context['protocol']}://{website_context['domain']}/c/join/{self.code}"
             qr_code = create_qr_code(text= link)
             self.qr_code = qr_code
 
