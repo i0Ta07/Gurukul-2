@@ -29,7 +29,6 @@ class Quiz(models.Model):
         related_query_name="quiz"
     )
     version = models.DecimalField(max_digits=4, decimal_places=2, default=1) # lock this on ongoing attempt
-    total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0)
     snapshots = models.JSONField(default=list,blank = True)
 
     def __str__(self):
@@ -45,6 +44,7 @@ class Section(models.Model):
         related_query_name="section"
     )
     index = models.PositiveIntegerField() # order of the section
+    total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
         User,

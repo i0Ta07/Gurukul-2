@@ -2,7 +2,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Exists, OuterRef
+from django.db.models import Q, Exists, OuterRef, F
 from django.http import HttpResponse
 from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
@@ -15,6 +15,7 @@ from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizClassroomRequiredMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
 from apps.quizzes.models import Attempt, Option, Question, Quiz, QuizClassMembership, Section
+from apps.quizzes.utils import get_quiz_total_marks
 from apps.resources.forms import OrgFilterForm
 from apps.users.utils import create_send_notification_and_update_icon, get_classroom_users_ids
 from config.utils import create_message_and_redirect, render_template_inside_modal
@@ -104,7 +105,8 @@ class ViewQuizTeacher(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequi
             can_edit_quiz = True
         root,_ = self.get_root_current_org()
         sections = Section.objects.filter(quiz_id=quiz.id).select_related('created_by').only('created_by__first_name','created_by__last_name','title','index').order_by('index')
-        context = {'sections':sections,'quiz':quiz,'quiz_id':quiz.id,'org_id':root.id,'root_name':root.name,'can_edit_quiz':can_edit_quiz,'role':role}
+        quiz_total_marks = get_quiz_total_marks(quiz_id=quiz.id)
+        context = {'sections':sections,'quiz':quiz,'quiz_id':quiz.id,'org_id':root.id,'root_name':root.name,'can_edit_quiz':can_edit_quiz,'role':role,'quiz_total_marks':quiz_total_marks}
         if request.htmx:
             return render(request,self.template_partial_name,context)
         return render(request,self.template_name,context)
@@ -124,9 +126,16 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         quiz = self.get_quiz()
         root,_ = self.get_root_current_org()
         form = self.form_class(request.POST,instance=quiz)
-        if not form.is_valid():
+        if not form.is_valid(): # after .is_valid the quiz instance will be updated with new value in memory.
             return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
-        
+
+        if 'marks_per_question' in form.changed_data:
+            old_marks = form.initial.get('marks_per_question')
+            if old_marks and old_marks > 0:
+                Section.objects.filter(quiz_id=quiz.id).update(
+                    total_marks=(F('total_marks') * form.cleaned_data['marks_per_question']) / old_marks
+                )
+                
         if form.changed_data != ['title']:
             quiz.version += QUIZ_VERSION_INCREMENT
             form.changed_data.append('version')
@@ -355,9 +364,10 @@ class AddQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwner
         question.section_id = section.id
         question.created_by_id = request.user.id
         question.save()
-        quiz.total_marks += 1
+        section.total_marks += quiz.marks_per_question
         quiz.version += QUIZ_VERSION_INCREMENT
-        quiz.save(update_fields=['total_marks','version'])
+        section.save(update_fields=['total_marks'])
+        quiz.save(update_fields=['version'])
         response =  render(request,'quizzes/view_section.html#question',{'question':question,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
         response['HX-Trigger'] = 'question-added'
         return response
@@ -372,15 +382,14 @@ class DeleteQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOw
         return render(request,self.template_name,context)
 
     def post(self,request,*args,**kwargs):
-        quiz = self.get_quiz()
+        section,quiz =  self.get_section(),self.get_quiz()
         question = self.get_question()
         question.delete()
-        update_fields = ['version']
-        if quiz.total_marks > 0:
-            quiz.total_marks -= 1
-            update_fields.append('total_marks')
+        if section.total_marks >= quiz.marks_per_question:
+            section.total_marks -= quiz.marks_per_question
+            section.save(update_fields=['total_marks'])
         quiz.version += QUIZ_VERSION_INCREMENT
-        quiz.save(update_fields=update_fields)
+        quiz.save(update_fields=['version'])
         response = HttpResponse()
         response['HX-Trigger'] = 'question-deleted'
         return response
