@@ -7,7 +7,7 @@
     {% partialdef view-all-quizzes inline %}
     <title>{{ classroom_name }}'s Quizzes</title>
      <div class="grid grid-cols-1 lg:grid-cols-3 flex-1 overflow-y-auto min-h-0">
-        <div class="flex flex-col flex-1 lg:col-span-2 min-h-0 gap-3 xl:gap-5 px-5 xl:px-25">
+        <div class="flex flex-col flex-1 lg:col-span-2 min-h-0 gap-3 xl:gap-5 px-5">
             <h1 class="text-center">{{ classroom_name }}'s Quizzes</h1>
             {% if request.user.user_type == "T" %}
             <div class="flex justify-end">
@@ -42,9 +42,9 @@
         </div>
         <div class="flex flex-col justify-center items-center flex-1 min-h-40 font-bold italic">
             <p>
-                <!--TODO-->
+                Everyone's a Who**, Grace. We Just Sell Different Parts of Ourselves.
             </p>
-            <p class="text-gray-400 lg:ml-auto"></p>
+            <p class="text-gray-400 lg:ml-auto">Tommy Shelby, Peaky Blinders, 2013</p>
         </div>
     </div>
     {% include 'classes/classroom.html#classroom-modal' %}
