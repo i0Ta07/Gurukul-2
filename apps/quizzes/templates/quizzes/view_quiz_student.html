@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+
+<div class="page-container " id="page-container" hx-history-elt>
+    {% partialdef view-quiz-student inline %}
+    <title>{{ quiz.title }}</title>
+    <div class="flex flex-col items-center gap-1 flex-1 mb-3">
+        <h1 class="text-center">{{ quiz.title }}</h1>
+        <div class="grid grid-cols-1 lg:grid-cols-2 w-full flex-1">
+            <div class="flex flex-col gap-3 overflow-y-auto min-h-0 ">
+                <div class="flex flex-col gap-1.5">
+                    <h2 class="text-lg font-bold">Quiz Overview</h2>
+                    <div class="flex flex-col lg:flex-row lg:justify-between gap-1.5 font-semibold flex-1 mx-2">
+                        <div class="flex flex-col gap-1">
+                            {% if quiz.switch_sections %}
+                            <p>1. You can switch between sections.</p>
+                            {% else %}
+                            <p>1. Once a section is submitted, you cannot switch sections.</p>
+                            {% endif %}
+                            <p>2. Time limit is {{ quiz.time_limit }}</p>
+                            <p>3. Each question carries {{ quiz.marks_per_question }} marks.</p>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            {% if quiz.negative_marks_per_question > 0.00 %}
+                            <p>4. {{ quiz.negative_marks_per_question }} marks are deducted for each wrong answer.</p>
+                            {% else %}
+                            <p>4. There are no negative marks.</p>
+                            {% endif %}
+                            <p>5. The current version of the quiz is {{ quiz.version }}</p>
+                            <p>6. Maximum Marks: {{ quiz_total_marks }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <div class="overflow-x-auto font-bold">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Section</th>
+                                    <th>Number of Questions</th>
+                                    <th>Total Marks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for section in sections %}
+                                <tr class="hover:bg-base-300">
+                                    <th>{{ forloop.counter }}</th>
+                                    <td>{{section.title}}</td>
+                                    <td>{{ section.question_count }}</td>
+                                    <td>{{ section.total_marks }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2 font-bold">
+                    <h2 class="text-lg font-bold">General Instructions</h2>
+                    <div class="flex gap-3 items-center">
+                        <div class="rounded-t-full bg-gray-400 text-white size-10 flex items-center justify-center">1</div>
+                        <p>You have not visited the question.</p>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <div class="rounded-t-full bg-red-500 size-10 flex items-center justify-center">2</div>
+                        <p>You have not answered the question.</p>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <div class="rounded-t-full bg-green-700 size-10 flex items-center justify-center">3</div>
+                        <p>You have answered the question.</p>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <div class="rounded-t-full bg-indigo-500 size-10 flex items-center justify-center">4</div>
+                        <p>You have not answered the question but marked it for review.</p>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <div class="indicator">
+                            <span class="indicator-item indicator-bottom status status-success size-2"></span>
+                            <div class="rounded-t-full bg-indigo-500 size-10 flex items-center justify-center">5</div>
+                        </div>
+                        <p>You have answered the question but marked it for review. <span class="text-amber-400">It will be included in final evaluation.</span></p>
+                    </div>
+                    <p class="font-semibold italic">Note: The countdown is set at the server, and the assessment will automatically close upon reaching the time limit.</p>
+
+                </div>
+            </div>
+            <div class="flex flex-col justify-center items-center flex-1 min-h-40 font-bold italic">
+                <p>
+                    We win because we are determined. Disciplined. Not because we feel ourselves superior.
+                </p>
+                <p class="text-gray-400 lg:ml-auto">~Kratos, God of War (2018)</p>
+            </div>
+        </div>
+        <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2">I am ready to begin.</button>
+    </div>
+    {% endpartialdef view-quiz-student %}
+    {% endblock content %}

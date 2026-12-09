@@ -2,15 +2,15 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Exists, OuterRef, F
+from django.db.models import Q, Exists, OuterRef,Count, F
 from django.http import HttpResponse
 from django.shortcuts import render,get_object_or_404
 from django.urls import reverse
 from django.views import View
-from apps.classes.mixins import ClassroomOwnerTeacherOrgAdminOwnerRequired
+from apps.classes.mixins import ClassroomMembershipRequired, ClassroomOwnerTeacherOrgAdminOwnerRequired
 from apps.classes.models import Classroom
 from apps.classes.utils import generate_classroom_hierarchy
-from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
+from apps.orgs.mixins import OrgMembershipRequiredMixin, StudentRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizClassroomRequiredMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
@@ -610,3 +610,23 @@ class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizClassroomRequiredM
         response = render(request,'classes/classroom.html#quiz-membership',context = {'quiz_mem':quiz_mem,'org_id':root.id,'classroom_id':classroom.id})
         response['HX-Trigger'] = 'quiz-published'
         return response
+
+class ViewQuizStudent(LoginRequiredMixin,StudentRequiredMixin,ClassroomMembershipRequired,QuizClassroomRequiredMixin,View):
+    template_name = 'quizzes/view_quiz_student.html'
+    template_partial_name = 'quizzes/view_quiz_student.html#view-quiz-student'
+    def get(self,request,*args,**kwargs):
+        quiz,classroom = self.get_quiz(),self.get_classroom()
+        membership = get_object_or_404(QuizClassMembership,classroom_id=classroom.id,quiz_id=quiz.id)
+        if Attempt.objects.filter(membership_id=membership.id,student_id=request.user.id).exists():
+            return create_message_and_redirect(request,"You have already attempted this quiz.",url='quiz-results',url_kwargs={'quiz_id':quiz.id,'classroom_id':classroom.id},code="success")
+        sections = (
+            Section.objects.filter(quiz_id=quiz.id)
+            .values('id', 'title', 'index','total_marks')
+            .annotate(question_count=Count('question'))
+            .order_by('index')
+        )
+        quiz_total_marks = get_quiz_total_marks(quiz_id=quiz.id)
+        context = {'sections':sections,'quiz':quiz,'quiz_total_marks':quiz_total_marks}
+        if request.htmx:
+            return render(request,self.template_partial_name,context)
+        return render(request,self.template_name,context=context)

@@ -121,17 +121,18 @@
                             <hr class="text-gray-600 border">
                             <div class="flex justify-between">
                                 <p class="font-semibold">{{ quiz_mem.quiz.title }}</p>
-                                {% if request.user.user_type == 'T' %}
                                 <div class="flex gap-1.5 underline cursor-pointer font-bold">
+                                {% if request.user.user_type == 'T' %}
                                     {% if quiz_mem.is_published %}
                                     <a hx-get="{% url 'unpublish-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-amber-500">Unpublish</a>
                                     {% else %}
                                     <a hx-get="{% url 'publish-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}" hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-green-700">Publish</a>
                                     {% endif %}
-                                    <a hx-get="{% url 'detach-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}"  hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>                                    
-                                    <a hx-get="{% url 'view-quiz-teacher' org_id=org_id quiz_id=quiz_mem.quiz.id %}" hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class=" text-blue-500">View</a>
-                                </div>
+                                    <a hx-get="{% url 'detach-quiz' org_id=org_id classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}"  hx-swap="innerHTML" hx-target="#modal_container" @click="classroom_modal.showModal();" class="text-red-700">Detach</a>                             
                                 {% endif %}
+                                <a hx-get="{% if request.user.user_type == 'T' %}{% url 'view-quiz-teacher' org_id=org_id quiz_id=quiz_mem.quiz.id %}{% elif request.user.user_type == 'S' %}{% url 'view-quiz-student' classroom_id=classroom_id quiz_id=quiz_mem.quiz.id %}{% endif %}" 
+                                    hx-target="#page-container" hx-swap="innerHTML" hx-push-url="true" class="text-blue-500">View</a>
+                                </div>
                             </div>
                             <p class="text-right font-semibold text-gray-500 text-xs xl:text-sm">~{{ quiz_mem.created_by.get_full_name }}
                                 ({{ quiz_mem.created_at|naturaltime }})</p>
