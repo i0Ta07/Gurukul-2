@@ -1,7 +1,8 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from apps.classes.mixins import ClassroomRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.models import Option, Question, Quiz, Section
+from apps.quizzes.models import Option, Question, Quiz, QuizClassMembership, Section
 from config.utils import create_message_and_redirect
 from apps.orgs.mixins import  OrgMembershipRequiredMixin, RootOrganizationMixin
 
@@ -26,6 +27,15 @@ class QuizOwnerOrgAdminOwnerRequiredMixin(OrgMembershipRequiredMixin,QuizOrgMemb
         quiz = self.get_quiz()
         if role not in [OrgUserType.ADMIN,OrgUserType.OWNER] and quiz.created_by_id != request.user.id:
             return HttpResponse("<p class='text-center font-bold text-gray-400'>You do not have permission to modify this quiz</p>",status=200)
+        return super().dispatch(request, *args, **kwargs)
+
+class QuizClassroomRequiredMixin(QuizRequiredMixin,ClassroomRequiredMixin):
+    """Mixin that maps the quiz_id to the given classroom_id. Checks if the quiz belongs to the classroom."""
+    def dispatch(self, request, *args, **kwargs):
+        classroom = self.get_classroom()
+        quiz = self.get_quiz()
+        if not QuizClassMembership.objects.filter(classroom_id=classroom.id,quiz_id=quiz.id).exists():
+            return create_message_and_redirect(request,message="The given quiz does not belong to this classroom", url="users-dashboard",code="error")
         return super().dispatch(request, *args, **kwargs)
 
 class SectionRequiredMixin:

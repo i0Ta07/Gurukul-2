@@ -13,7 +13,7 @@ from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
 from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
-from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
+from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizClassroomRequiredMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
 from apps.quizzes.models import Attempt, Option, Question, Quiz, QuizClassMembership, Section
 from apps.resources.forms import OrgFilterForm
 from apps.users.utils import create_send_notification_and_update_icon, get_classroom_users_ids
@@ -522,7 +522,7 @@ class AttachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequi
         async_to_sync(create_send_notification_and_update_icon)(users_id=users_id,body=body,url_path=url_path,code="info")
         return HttpResponse(f"<p class='text-green-700 italic font-bold'>{quiz.title} is successfully attached to {classroom.name}</p>")
 
-class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+class DetachQuiz(LoginRequiredMixin, TeacherRequiredMixin,QuizClassroomRequiredMixin,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "quizzes/partials/detach_quiz.html"
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
@@ -559,7 +559,7 @@ class ViewQuizHistory(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequi
 
         return render(request,"quizzes/partials/view_quiz_history.html",{'snapshots':final})
 
-class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizClassroomRequiredMixin,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "quizzes/partials/unpublish_quiz.html"
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
@@ -581,7 +581,7 @@ class UnpublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipReq
         response['HX-Trigger'] = 'quiz-unpublished'
         return response
 
-class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOrgMembershipRequired,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
+class PublishQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizClassroomRequiredMixin,ClassroomOwnerTeacherOrgAdminOwnerRequired,View):
     template_name = "quizzes/partials/publish_quiz.html"
     def get(self,request,*args,**kwargs):
         root,_ = self.get_root_current_org()
