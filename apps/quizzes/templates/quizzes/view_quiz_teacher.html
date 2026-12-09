@@ -6,7 +6,7 @@
 {% block content %}
 
 <div class="page-container " id="page-container" hx-history-elt>
-    {% partialdef view-quiz inline %}
+    {% partialdef view-quiz-teacher inline %}
     <title>{{ root_name }} | {{ quiz.title }}</title>
     <div class="flex flex-col gap-3 flex-1 relative overflow-y-auto" x-data>
         <h1 class="text-center text-lg xl:text-2xl">{{ root_name }} | {{ quiz.title }}</h1>
@@ -99,6 +99,6 @@
         </div>
         {% include 'quizzes/search_quizzes.html#quiz-modal' %}
     </div>
-    {% endpartialdef view-quiz %}
+    {% endpartialdef view-quiz-teacher %}
 
 {% endblock content %}

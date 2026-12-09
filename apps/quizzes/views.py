@@ -90,11 +90,11 @@ class CreateQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMi
         quiz.created_by_id = request.user.id
         quiz.root_id = root.id
         quiz.save()
-        return create_message_and_redirect(request,"Quiz created successfully",url='view-quiz',url_kwargs={'org_id':root.id,'quiz_id':quiz.id},code="success")
+        return create_message_and_redirect(request,"Quiz created successfully",url='view-quiz-teacher',url_kwargs={'org_id':root.id,'quiz_id':quiz.id},code="success")
 
-class ViewQuiz(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
-    template_name = 'quizzes/view_quiz.html'
-    template_partial_name = 'quizzes/view_quiz.html#view-quiz'
+class ViewQuizTeacher(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredMixin,QuizOrgMembershipRequired,View):
+    template_name = 'quizzes/view_quiz_teacher.html'
+    template_partial_name = 'quizzes/view_quiz_teacher.html#view-quiz-teacher'
 
     def get(self,request,*args,**kwargs):
         quiz = self.get_quiz()
@@ -179,7 +179,7 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         quiz.version += QUIZ_VERSION_INCREMENT
         quiz.save(update_fields=['version'])
         messages.success(request,"Section added successfully")
-        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+        response = render(request,"quizzes/view_quiz_teacher.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         response['HX-Trigger'] = 'section-added'
         return response
 
@@ -202,7 +202,7 @@ class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwn
             return render_template_inside_modal(request,self.template_name,{'form':form,'section_id':section.id,'quiz_id':quiz.id,'org_id':root.id})
         form.save()
         messages.success(request,"Section renamed successfully")
-        response = render(request,"quizzes/view_quiz.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+        response = render(request,"quizzes/view_quiz_teacher.html#section-row",{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         response['HX-Trigger'] = 'section-renamed'
         return response
 
@@ -278,7 +278,7 @@ class MoveSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwner
                 Section.objects.bulk_update([other_section,section],['index'])
         quiz.version += QUIZ_VERSION_INCREMENT
         quiz.save(update_fields=['version'])
-        html = render_to_string('quizzes/view_quiz.html#section-row',{'section':other_section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
+        html = render_to_string('quizzes/view_quiz_teacher.html#section-row',{'section':other_section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True})
         html += render_to_string('quizzes/partials/render_moved_section.html',{'section':section,'org_id':root.id,'quiz_id':quiz.id,'can_edit_quiz':True,'swap_method_and_target_id':f'outerHTML:#section-{other_section.id}'})
         response = HttpResponse(html)
         response['HX-Retarget'] = f'#section-{section.id}'
