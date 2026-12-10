@@ -16,10 +16,10 @@ class Quiz(models.Model):
         related_query_name="quiz"
     )
     title = models.CharField(max_length=200)
-    time_limit = models.DurationField(default=timedelta(hours=1))
+    time_limit = models.DurationField(default=timedelta(hours=1),null=True,blank=True) # if not specific to section is given
     switch_sections = models.BooleanField(default=True)
-    marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,default=1)
-    negative_marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,default=0)
+    marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,default=1,null=True,blank=True) # if not specific to section is given 
+    negative_marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,default=0,null=True,blank=True) # if not specific to section is given
     updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
@@ -44,6 +44,9 @@ class Section(models.Model):
         related_query_name="section"
     )
     index = models.PositiveIntegerField() # order of the section
+    time_limit = models.DurationField(null=True,blank=True)
+    marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,null=True,blank=True)
+    negative_marks_per_question = models.DecimalField(max_digits=4,decimal_places=2,null=True,blank=True)
     total_marks = models.DecimalField(max_digits=6, decimal_places=2,default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
@@ -178,13 +181,12 @@ class Attempt(models.Model):
         related_name="attempts",
         related_query_name="attempt"
     )
-    sections_question_order = models.JSONField(default=list) # [{"section_id": 3, "question_ids": [12, 7, 9]}, {"section_id": 5, "question_ids": [4, 2]}]
     marks_obtained = models.DecimalField(max_digits=6, decimal_places=2,null=True,blank=True)
-    total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True)
+    total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True) # of that specific quiz version.
     quiz_version = models.PositiveIntegerField()
     connects = models.PositiveIntegerField(default=1) # count number of connects, should not be >=3, user can 2 chances of reconnect.
     warnings = models.PositiveIntegerField(default=0) # max 3 warning like exit full screen etc.
-    current_section_index = models.PositiveIntegerField(null=True,blank=True) # reject any answer whose question isn’t in the current section and in case of reconnect start from this section.
+    current_section_index = models.PositiveIntegerField(null=True,blank=True) # reject any answer whose question isn’t in the current section incase switch_section=False and in case of reconnect start from this section.
     status = models.CharField(
         choices=Status,
         default=Status.IN_PROGRESS,
@@ -207,6 +209,34 @@ class Attempt(models.Model):
     def __str__(self):
         return f"{self.student_id}:{self.membership_id}"
 
+class SectionAttempt(models.Model):
+    section = models.ForeignKey(
+        Section,
+        on_delete=models.PROTECT,
+        related_name="attempts",
+        related_query_name="attmept"
+    )
+    parent_attempt = models.ForeignKey(
+        Attempt,
+        on_delete=models.CASCADE,
+        related_name="section_attempts",
+        related_query_name="section_attempt"
+    )
+    question_order = models.JSONField(default=list) # [<id3>,<id9>...]
+    marks_obtained = models.DecimalField(max_digits=6, decimal_places=2,null=True,blank=True)
+    total_marks = models.DecimalField(max_digits=6, decimal_places=2,blank=True,null=True) # of section at that quiz_version
+    
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['section','parent_attempt'],
+                name='unique_section_attempt_per_parent_attempt'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.section_id}:{self.parent_id}"
+
 class Answer(models.Model):
     question = models.ForeignKey( # to maintain the unique attempt,question
         Question,
@@ -214,8 +244,8 @@ class Answer(models.Model):
         related_name="answers",
         related_query_name="answer"
     )
-    attempt = models.ForeignKey(
-        Attempt,
+    section_attempt = models.ForeignKey(
+        SectionAttempt,
         on_delete=models.CASCADE,
         related_name="answers",
         related_query_name="answer"
@@ -233,7 +263,7 @@ class Answer(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields= ['attempt','question'],
+                fields= ['section_attempt','question'],
                 name="unique_answer_per_question_per_attempt"
             )
         ]
