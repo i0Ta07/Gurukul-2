@@ -12,7 +12,7 @@ from apps.classes.models import Classroom
 from apps.classes.utils import generate_classroom_hierarchy
 from apps.orgs.mixins import OrgMembershipRequiredMixin, StudentRequiredMixin, TeacherRequiredMixin
 from apps.orgs.utils import OrgUserType
-from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionDescriptionForm, MoveSectionForm, QuizForm, SearchQuizForm, SectionForm
+from apps.quizzes.forms import OptionForm, QuestionForm, EditSectionForm, MoveSectionForm, QuizForm, QuizTitleForm, SectionTitleForm
 from apps.quizzes.mixins import OptionQuestionMixin, QuestionSectionMixin, QuizClassroomRequiredMixin, QuizOrgMembershipRequired, QuizOwnerOrgAdminOwnerRequiredMixin, SectionQuizMixin
 from apps.quizzes.models import Attempt, Option, Question, Quiz, QuizClassMembership, Section
 from apps.quizzes.utils import get_quiz_total_marks
@@ -28,7 +28,7 @@ QUIZ_VERSION_INCREMENT = Decimal(0.01)
 class SearchQuizzes(LoginRequiredMixin,TeacherRequiredMixin, OrgMembershipRequiredMixin,View):
     template_name = "quizzes/search_quizzes.html"
     template_partial_name = "quizzes/search_quizzes.html#search-quizzes"
-    search_quiz_form_class=SearchQuizForm
+    search_quiz_form_class=QuizTitleForm
     org_fitler_form_class = OrgFilterForm
 
     def get(self,request,*args,**kwargs):
@@ -164,7 +164,7 @@ class DeleteQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         return response
 
 class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,View):
-    form_class = SectionForm
+    form_class = SectionTitleForm
     template_name = 'quizzes/partials/add_section.html'
 
     def get(self,request,*args,**kwargs):
@@ -193,7 +193,7 @@ class AddSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerR
         return response
 
 class RenameSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
-    form_class =  SectionForm
+    form_class =  SectionTitleForm
     template_name = "quizzes/partials/rename_section.html"
     def get(self,request,*args,**kwargs):
         quiz = self.get_quiz()

@@ -1,4 +1,4 @@
-from apps.quizzes.models import Quiz, Section
+from apps.quizzes.models import Section
 from django.db.models import Sum
 
 def get_quiz_total_marks(quiz_id:int):
