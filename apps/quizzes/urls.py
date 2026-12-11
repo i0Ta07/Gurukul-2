@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.quizzes.views import ( CreateQuiz, DeleteOption, EditQuestion, EditSectionDescription,SearchQuizzes,ViewQuizTeacher,
+from apps.quizzes.views import ( CreateQuiz, DeleteOption, EditQuestion, EditSection,SearchQuizzes,ViewQuizTeacher,
     EditQuiz,AddSection,RenameSection,DeleteSection,MoveSection, ViewSection, AddQuestion, AddOption,DeleteQuestion, EditOption,
     ViewOrphanQuizzes, DeleteQuiz, ListClassroomsToAttachQuiz, AttachQuiz, DetachQuiz, ViewQuizHistory, UnpublishQuiz, PublishQuiz,
     ViewQuizStudent
@@ -25,7 +25,7 @@ urlpatterns = [
     path('delete/section/<int:org_id>/<int:quiz_id>/<int:section_id>',DeleteSection.as_view(),name='delete-section'),
     path('move/section/<int:org_id>/<int:quiz_id>/<int:section_id>',MoveSection.as_view(),name='move-section'),
     path('view/section/<int:org_id>/<int:quiz_id>/<int:section_id>/<int:page>',ViewSection.as_view(),name='view-section'),
-    path('edit/section/description/<int:org_id>/<int:quiz_id>/<int:section_id>',EditSectionDescription.as_view(),name='edit-section-description'),
+    path('edit/section/<int:org_id>/<int:quiz_id>/<int:section_id>',EditSection.as_view(),name='edit-section'),
     path('add/question/<int:org_id>/<int:quiz_id>/<int:section_id>',AddQuestion.as_view(),name='add-question'),
     path('delete/question/<int:org_id>/<int:quiz_id>/<int:section_id>/<int:question_id>',DeleteQuestion.as_view(),name='delete-question'),
     path('edit/question/<int:org_id>/<int:quiz_id>/<int:section_id>/<int:question_id>',EditQuestion.as_view(),name='edit-question'),

@@ -94,19 +94,71 @@ class MoveSectionForm(forms.Form):
         }),
     )
 
-class EditSectionDescriptionForm(forms.ModelForm):
+class EditSectionForm(forms.ModelForm):
     description = forms.CharField(
+        required=False,
         widget=forms.Textarea(
             attrs={
                 'autofocus': True,
                 'class': 'form-input w-full',
-                'rows': 10,
             }
         )
     )
+    
+    time_limit = forms.DurationField(
+        required=False,
+        label="Time Limit for this section.",
+        widget=forms.TextInput(
+            attrs={
+                'class':'form-input w-full',
+                'placeholder':'Quiz-wide configured (e.g. 01:00:00)'
+                }
+            )
+        )
+
+    marks_per_question = forms.DecimalField(
+        required=False,
+        label="Marks per question for this section.",
+        step_size=0.25,
+        min_value=Decimal(1.00),
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class':'form-input w-full','placeholder':'Quiz-wide configured (e.g. 4.00)'
+    }))
+
+    negative_marks_per_question=forms.DecimalField(
+        required=False,
+        label="Negative marks per question for this section.",
+        step_size=0.25,
+        min_value=Decimal(0.00),
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class':'form-input w-full','placeholder':'Quiz-wide configured (e.g. 1.00)'
+    }))
+
+    def clean_time_limit(self):
+        duration = self.cleaned_data.get('time_limit')
+
+        if duration is not None:
+            if duration <= timedelta(0):
+                raise ValidationError('Time limit must be greater than zero.')
+
+            if duration > timedelta(hours=2):
+                raise ValidationError('Time limit cannot exceed 2 hours for each section.')
+
+        return duration
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        marks_per_question = cleaned_data.get('marks_per_question')
+        negative_marks_per_question = cleaned_data.get('negative_marks_per_question')
+
+        if marks_per_question is not None and negative_marks_per_question is not None and marks_per_question < negative_marks_per_question:
+            raise ValidationError('Negative marks must be less than or equal to the marks awarded for a correct answer.')
+    
     class Meta:
         model = Section
-        fields = ['description']
+        fields = ['description','time_limit','marks_per_question','negative_marks_per_question']
 
 class QuestionForm(forms.ModelForm):
     text = forms.CharField(

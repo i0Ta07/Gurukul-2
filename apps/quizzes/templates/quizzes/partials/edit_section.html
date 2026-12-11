@@ -1,0 +1,29 @@
+<form hx-post="{% url 'edit-section' org_id=org_id quiz_id=quiz_id section_id=section_id %}" @section-edited="quiz_modal.close()"
+    hx-target="#section-config" hx-swap="outerHTML" class="flex flex-col items-center gap-5 w-full">
+    <h1>Edit Section</h1>
+    <div class="flex flex-col w-full">
+        {{ form.description }}
+        <div class="text-gray-400 italic text-xs font-bold">{{ form.description.label }}</div>
+    </div>
+    <div class="flex flex-col gap-1.5 w-full">
+        <div class="flex flex-col w-full">
+            {{ form.time_limit }}
+            <div class="text-gray-400 italic text-xs font-bold">{{ form.time_limit.label }}</div>
+        </div>
+        <div class="flex gap-1.5 w-full">
+            <div class="flex flex-col w-full">
+                {{ form.marks_per_question }}
+                <div class="text-gray-400 italic text-xs font-bold">{{ form.marks_per_question.label }}</div>
+            </div>
+            <div class="flex flex-col w-full">
+                {{ form.negative_marks_per_question }}
+                <div class="text-gray-400 italic text-xs font-bold">{{ form.negative_marks_per_question.label }}</div>
+            </div>
+        </div>
+    </div>
+    <p class="italic font-bold text-center text-amber-400">Note: Updating the time limit, marks, or negative marks here will apply these settings to all sections that don't have individual settings configured. You can still customize these settings for each section later.</p>
+    <button class="base-button bg-blue-500 hover:bg-blue-700 w-1/2" type="submit">Save</button>
+    <div class="h-15">
+        {% include "partials/modal_form_errors.html" %}
+    </div>
+</form>

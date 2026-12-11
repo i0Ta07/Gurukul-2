@@ -29,15 +29,16 @@
                             <p>Created by: {{ quiz.created_by.get_full_name }}</p>
                         </div>
                         <div class="flex flex-col items-center gap-1.5 w-full">
-                            <p>Marks per question: {{ quiz.marks_per_question }}</p>
-                            <p>Negative Marks per question: {{ quiz.negative_marks_per_question }}</p>
-                            <p>Switch Section: {{ quiz.switch_sections }}</p>
-                        </div>
-                        <div class="flex flex-col items-center gap-1.5 w-full">
                             <p>Version: {{ quiz.version }}</p>
-                            <p>Time Limit: {{ quiz.time_limit }}</p>
+                            <p>Switch Section: {{ quiz.switch_sections }}</p>
                             <p>Maximum Marks: {{ quiz_total_marks }}</p>
                         </div>
+                        <div class="flex flex-col items-center gap-1.5 w-full">
+                            <p>Marks per question: {{ quiz.marks_per_question|default_if_none:"Section-specific" }}</p>
+                            <p>Negative Marks per question: {{ quiz.negative_marks_per_question|default_if_none:"Section-specific" }}</p>
+                            <p>Time Limit: {{ quiz.time_limit|default_if_none:"Section-specific" }}</p>
+                        </div>
+
                     </div>
                 </div>
             </details>

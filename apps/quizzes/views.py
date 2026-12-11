@@ -128,14 +128,20 @@ class EditQuiz(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerReq
         form = self.form_class(request.POST,instance=quiz)
         if not form.is_valid(): # after .is_valid the quiz instance will be updated with new value in memory.
             return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id})
-
-        if 'marks_per_question' in form.changed_data:
-            old_marks = form.initial.get('marks_per_question')
-            if old_marks and old_marks > 0:
+        
+        config_fields = ['marks_per_question','time_limit','negative_marks_per_question']
+        changed_config_fields = {f :None for f in config_fields if f in form.changed_data}
+        with transaction.atomic():
+            if changed_config_fields:
                 Section.objects.filter(quiz_id=quiz.id).update(
-                    total_marks=(F('total_marks') * form.cleaned_data['marks_per_question']) / old_marks
+                    **changed_config_fields
                 )
-                
+            if 'marks_per_question' in changed_config_fields:
+                old_marks = form.initial.get('marks_per_question')
+                if old_marks and old_marks > 0:
+                    Section.objects.filter(quiz_id=quiz.id).update(
+                        total_marks=(F('total_marks') * form.cleaned_data['marks_per_question']) / old_marks,
+                    )
         if form.changed_data != ['title']:
             quiz.version += QUIZ_VERSION_INCREMENT
             form.changed_data.append('version')
@@ -314,7 +320,9 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredM
         page_questions = p.get_page(page)
         page_range = p.page_range
         last_page = len(page_range)
-        context = {'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'section_id':section.id,'quiz_id':quiz.id,'page_range':page_range,'can_edit_quiz':can_edit_quiz}
+        context = {
+            'current_page':page,'questions':page_questions,'org_id':root.id,'section':section,'section_id':section.id,
+            'quiz_id':quiz.id,'page_range':page_range,'can_edit_quiz':can_edit_quiz,'quiz_negative_marks_per_question':quiz.negative_marks_per_question,'quiz_marks_per_question':quiz.marks_per_question,'quiz_time_limit':quiz.time_limit}
         if len(page_range)> 1:
             context['previous'] = page-1 if page-1 > 1 else 1
             context['next'] = page+1 if page+1 <= last_page else page
@@ -323,9 +331,9 @@ class ViewSection(LoginRequiredMixin,TeacherRequiredMixin,OrgMembershipRequiredM
             return render(request,self.template_partial_name,context)
         return render(request,self.tempalte_name,context)
 
-class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
-    form_class = EditSectionDescriptionForm
-    template_name = "quizzes/partials/edit_section_desc.html"
+class EditSection(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):
+    form_class = EditSectionForm
+    template_name = "quizzes/partials/edit_section.html"
     def get(self,request,*args,**kwargs):
         section,quiz =  self.get_section(),self.get_quiz()
         root,_ = self.get_root_current_org()
@@ -338,9 +346,37 @@ class EditSectionDescription(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOr
         root,_ = self.get_root_current_org()
         form = self.form_class(request.POST,instance=section)
         if not form.is_valid():
-            return render(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
-        form.save()
-        response = HttpResponse(f"<p class='text-sm xl:text-base' id='section-description'>{ section.description }</p>")
+            return render_template_inside_modal(request,self.template_name,{'form':form,'org_id':root.id,'quiz_id':quiz.id,'section_id':section.id})
+
+        config_fields = (
+            "time_limit",
+            "marks_per_question",
+            "negative_marks_per_question",
+        )
+        changed_config_fields = [f for f in config_fields if f in form.changed_data]
+        with transaction.atomic():
+            current_section = form.save()
+            # Set Quiz global config to null including time_limit, +ve and -ve marks
+            if changed_config_fields:
+                for field in changed_config_fields:
+                    setattr(quiz, field, None)
+                quiz.save(update_fields=changed_config_fields)
+
+                # Set the same value for the rest of the section whose values are None.
+                sibling_sections = Section.objects.filter(quiz_id=quiz.id).exclude(
+                    pk=current_section.pk
+                )
+                for field in changed_config_fields:
+                    if field == 'marks_per_section':
+                        sibling_sections.filter(marks_per_section=None).update(
+                        marks_per_section = current_section.marks_per_section,total_marks=(F('total_marks') * current_section.marks_per_section) / quiz.marks_per_question,
+                    )
+                    else:
+                        sibling_sections.filter(**{field: None}).update(
+                            **{field: getattr(current_section, field)}
+                        )
+        response = render(request,"quizzes/view_section.html#section-config",context={'section':section,'quiz':quiz})
+        response['HX-Trigger'] = 'section-edited'
         return response
 
 class AddQuestion(LoginRequiredMixin,TeacherRequiredMixin,QuizOwnerOrgAdminOwnerRequiredMixin,SectionQuizMixin,View):

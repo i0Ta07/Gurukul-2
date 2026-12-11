@@ -22,6 +22,7 @@
     <div class="flex justify-center gap-1.5 items-center w-full">
         {{ form.switch_sections }}<span class="text-sm font-semibold">{{ form.switch_sections.label }}</span>
     </div>
+    <p class="font-semibold italic text-center text-amber-400">Note: You can configure the time limit, marks, and negative marks individually for each section in the Sections tab. Doing so will clear these settings from the overall quiz configuration. Similarly, configuring these settings for the entire quiz will clear the corresponding settings from each section.</p>
     <button class="base-button bg-blue-500 hover:bg-blue-700" type="submit">Update</button>
 </form>
 {% include 'partials/messages.html' %}
