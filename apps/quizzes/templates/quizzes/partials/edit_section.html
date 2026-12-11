@@ -1,10 +1,6 @@
 <form hx-post="{% url 'edit-section' org_id=org_id quiz_id=quiz_id section_id=section_id %}" @section-edited="quiz_modal.close()"
     hx-target="#section-config" hx-swap="outerHTML" class="flex flex-col items-center gap-5 w-full">
     <h1>Edit Section</h1>
-    <div class="flex flex-col w-full">
-        {{ form.description }}
-        <div class="text-gray-400 italic text-xs font-bold">{{ form.description.label }}</div>
-    </div>
     <div class="flex flex-col gap-1.5 w-full">
         <div class="flex flex-col w-full">
             {{ form.time_limit }}

@@ -36,7 +36,6 @@ class Quiz(models.Model):
 
 class Section(models.Model):
     title = models.CharField(max_length=200)
-    description = models.TextField(blank=True,null=True)
     quiz = models.ForeignKey(
         Quiz,
         on_delete=models.CASCADE,

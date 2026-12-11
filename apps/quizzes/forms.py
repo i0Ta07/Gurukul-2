@@ -95,15 +95,6 @@ class MoveSectionForm(forms.Form):
     )
 
 class EditSectionForm(forms.ModelForm):
-    description = forms.CharField(
-        required=False,
-        widget=forms.Textarea(
-            attrs={
-                'autofocus': True,
-                'class': 'form-input w-full',
-            }
-        )
-    )
     
     time_limit = forms.DurationField(
         required=False,
@@ -158,7 +149,7 @@ class EditSectionForm(forms.ModelForm):
     
     class Meta:
         model = Section
-        fields = ['description','time_limit','marks_per_question','negative_marks_per_question']
+        fields = ['time_limit','marks_per_question','negative_marks_per_question']
 
 class QuestionForm(forms.ModelForm):
     text = forms.CharField(
